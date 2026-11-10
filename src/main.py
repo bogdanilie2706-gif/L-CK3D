@@ -28,9 +28,9 @@ class Game:
             if event.type == pygame.MOUSEBUTTONDOWN:
                 print("click gasit la coordonate", event.pos)
 
-    def update(self):
+    def update(self, dt):
         # apelam update din clasa player
-        self.player.update()
+        self.player.update(dt)
 
     def draw(self):
         # curatam ecranul cu gri
@@ -46,10 +46,12 @@ class Game:
     def run(self):
         # bucla infinita pt joc
         while self.running:
+
+            dt = self.clock.tick(fps) / 1000.0
+
             self.handle_events()
-            self.update()
+            self.update(dt)
             self.draw()
-            self.clock.tick(fps)
             
         pygame.quit()
         sys.exit()
