@@ -10,9 +10,7 @@ class Game:
         
         # setam window-ul
         
-        self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
-
-        width, height = self.screen.get_size()        
+        self.screen = pygame.display.set_mode((width, height), pygame.FULLSCREEN | pygame.SCALED)
         pygame.display.set_caption("escape room")
         self.clock = pygame.time.Clock()
         self.running = True
@@ -30,10 +28,10 @@ class Game:
             if action == "quit":
                 self.running = False
 
-    def update(self):
-        self.ui.update()
-        if not self.ui.menu_active:
-            self.player.update()
+    def update(self, dt):
+        self.ui.update()                 # animatii meniu, hover, cursor
+        if not self.ui.menu_active:      # playerul se misca doar in joc
+            self.player.update(dt)
 
     def draw(self):
         self.screen.fill((30, 30, 30))
@@ -48,10 +46,12 @@ class Game:
     def run(self):
         # bucla infinita pt joc
         while self.running:
+
+            dt = self.clock.tick(fps) / 1000.0
+
             self.handle_events()
-            self.update()
+            self.update(dt)
             self.draw()
-            self.clock.tick(fps)
             
         pygame.quit()
         sys.exit()
