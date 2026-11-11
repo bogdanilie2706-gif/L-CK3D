@@ -9,7 +9,10 @@ class Game:
         pygame.init()
         
         # setam window-ul
-        self.screen = pygame.display.set_mode((width, height))
+        
+        self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+
+        width, height = self.screen.get_size()        
         pygame.display.set_caption("escape room")
         self.clock = pygame.time.Clock()
         self.running = True
@@ -19,28 +22,27 @@ class Game:
         self.ui = Interfata()
 
     def handle_events(self):
-        # verificam daca dam click pe x
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
-            
-            # dam pass la event uri catre ui ca sa proceseze gheorghe clickurile
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                print("click gasit la coordonate", event.pos)
+
+            action = self.ui.handle_event(event)
+            if action == "quit":
+                self.running = False
 
     def update(self):
-        # apelam update din clasa player
-        self.player.update()
+        self.ui.update()
+        if not self.ui.menu_active:
+            self.player.update()
 
     def draw(self):
-        # curatam ecranul cu gri
         self.screen.fill((30, 30, 30))
-        
-        # desenam elementele in ordine pe layere
-        self.player.draw(self.screen)
-        self.ui.draw(self.screen)
-        
-        # dam update la monitor
+
+        if self.ui.menu_active:
+            self.ui.draw(self.screen)
+        else:
+            self.player.draw(self.screen)
+
         pygame.display.flip()
 
     def run(self):

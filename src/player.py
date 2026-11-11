@@ -9,7 +9,7 @@ class Player:
         
         # hitbox-ul este pus pe mijlocul ecranului
         self.rect = self.surface.get_rect(center=(width // 2, height // 2))
-        self.speed = 5
+        self.speed = 3
 
     def move_player(self, keys):
         # verifica ce taste s-au apasat

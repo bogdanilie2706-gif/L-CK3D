@@ -1,5 +1,5 @@
 # setari generale pt fereastra
-width = 800
-height = 600
-fps = 60
+width = 1280
+height = 800
+fps = 120
 
