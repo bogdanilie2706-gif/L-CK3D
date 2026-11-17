@@ -5,7 +5,7 @@ class Player:
     def __init__(self):
         # player-ul este un patrat albastru
 
-        self.sheet = pygame.image.load('player_photos/player_spritesheet.png').convert_alpha()
+        self.sheet = pygame.image.load(SPRITES_DIR / 'player_spritesheet.png').convert_alpha()
         self.player_frame_width = 51
         self.player_frame_height = 100
 

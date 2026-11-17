@@ -1,8 +1,8 @@
 import pygame
 import sys
 from settings import *
-from player import Player
-from ui import Interfata
+from world.player import Player
+from ui.menus import Interfata
 
 class Game:
     def __init__(self):
