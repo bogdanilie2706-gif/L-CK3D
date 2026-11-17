@@ -76,13 +76,12 @@ class Player:
     def animare(self, dt):
         if self.status == 'idle':
             self.frame_index = 0 # idle
-        elif self.status == 'walking':
+        elif self.status == 'walk':
             self.frame_index += self.animation_speed * dt
         else:
             self.frame_index += self.animation_speed * dt * sprint_multiplier
-
-            if self.frame_index >= 7:
-                self.frame_index = 1
+        if self.frame_index >= 7:
+            self.frame_index = 1
                 
         # facem update la imaginea afisata
         self.image = self.animations[self.direction][int(self.frame_index)]
