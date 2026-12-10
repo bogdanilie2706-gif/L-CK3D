@@ -1,4 +1,30 @@
 {
-  "items": {},
+  "items": {
+    "switcher_radio": {
+      "nume": "Switcher radio",
+      "descriere": "Găsit în buzunarul cadavrului Moșului. Schimbă frecvența radioului pentru fiecare post, inclusiv colindul cu reni.",
+      "icon": "icon_switcher.png"
+    },
+    "calendar_mos": {
+      "nume": "Calendarul Moșului",
+      "descriere": "Arată activitățile din decembrie. Pe 24 este notat: Out dancing.",
+      "icon": "icon_calendar.png"
+    },
+    "poza_mos_craciunita": {
+      "nume": "Poza de familie",
+      "descriere": "Poza cu Moșul, Crăciunița și o mână pe Crăciunița — persoana este tăiată din poză.",
+      "icon": "icon_photo.png"
+    },
+    "lista_naughty": {
+      "nume": "Lista Naughty",
+      "descriere": "Din seiful camerei Moșului. Conține un nume tăiat agresiv.",
+      "icon": "icon_list_naughty.png"
+    },
+    "lista_nice": {
+      "nume": "Lista Nice",
+      "descriere": "Din seiful camerei Moșului. Are un scris de mână tremurat diferit de scrisul uzual al listei, cu numele «Jingle the Elf».",
+      "icon": "icon_list_nice.png"
+    }
+  },
   "retete": []
 }
