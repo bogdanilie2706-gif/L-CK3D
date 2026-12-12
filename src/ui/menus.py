@@ -1,7 +1,7 @@
 import os
 import pygame
 from settings import *
-from ui.widgets import ImageButton
+from ui.widgets import LegacyImageButton
 
 BACKGROUND_FILE = "background.png"
 BUTTON_FILES = {
@@ -24,8 +24,8 @@ class Interfata:
         cy = height // 2
 
         self.buttons = [
-        ImageButton("Start", BUTTON_FILES["start"], (cx, cy), "start"),
-        ImageButton("Quit", BUTTON_FILES["quit"], (cx, cy + 110), "quit"),
+        LegacyImageButton("Start", BUTTON_FILES["start"], (cx, cy), "start"),
+        LegacyImageButton("Quit", BUTTON_FILES["quit"], (cx, cy + 110), "quit"),
         ]
 
     def _load_background(self):
