@@ -234,3 +234,161 @@ class Button:
         if not enabled:
             self.hovered = False
             self._pressed_down = False
+
+    def handle_event(self, event: pygame.event.Event) -> bool:
+        if not self.enabled:
+            return False
+
+        if event.type == pygame.MOUSEMOTION:
+            self.hovered = self.rect.collidepoint(event.pos)
+            return False
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.rect.collidepoint(event.pos):
+                self._pressed_down = True
+                return True
+
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            was_down = self._pressed_down
+            self._pressed_down = False
+            if was_down and self.rect.collidepoint(event.pos):
+                if self.on_click:
+                    self.on_click()
+                return True
+
+        if event.type == pygame.KEYDOWN and self.focused:
+            if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+                if self.on_click:
+                    self.on_click()
+                return True
+
+        return False
+
+    def update(self, dt: float) -> None:
+        active_hover = self.enabled and (self.hovered or self.focused)
+        target_hover = 1.0 if active_hover else 0.0
+        target_press = 1.0 if (self.enabled and self._pressed_down) else 0.0
+
+        self.hover_t += (target_hover - self.hover_t) * min(1.0, 12.0 * dt)
+        self.press_t += (target_press - self.press_t) * min(1.0, 18.0 * dt)
+
+    def draw(self, surface: pygame.Surface) -> None:
+        offset_y = int(round(2.0 * self.press_t))
+        draw_rect = self.rect.move(0, offset_y)
+
+        if not self.enabled:
+            bg = (45, 45, 52)
+            border = (90, 90, 100)
+            fg = (130, 130, 140)
+        else:
+            bg = (
+                int(52 + 38 * self.hover_t),
+                int(48 + 34 * self.hover_t),
+                int(68 + 42 * self.hover_t),
+            )
+            border = (
+                int(175 + 65 * self.hover_t),
+                int(145 + 65 * self.hover_t),
+                int(80 + 40 * self.hover_t),
+            )
+            fg = (250, 245, 232)
+
+        pygame.draw.rect(surface, bg, draw_rect, border_radius=8)
+        pygame.draw.rect(surface, border, draw_rect, width=2, border_radius=8)
+
+        label = self.font.render(self.text, True, fg)
+        surface.blit(label, label.get_rect(center=draw_rect.center))
+
+
+class ImageButton:
+    def __init__(
+        self,
+        rect: pygame.Rect,
+        image: pygame.Surface,
+        on_click: Callable[[], None] | None = None,
+        enabled: bool = True,
+        glow_color: tuple[int, int, int] = (255, 220, 120),
+    ) -> None:
+        self.rect = pygame.Rect(rect)
+        self.on_click = on_click
+        self.enabled = enabled
+        self.hovered = False
+        self.focused = False
+        self.hover_t = 0.0
+        self.press_t = 0.0
+        self._pressed_down = False
+
+        # Cache scalat si glow calculat o singura data
+        self._scaled_normal = pygame.transform.smoothscale(image, self.rect.size)
+        self._scaled_hover = pygame.transform.smoothscale(
+            image,
+            (int(self.rect.width * 1.06), int(self.rect.height * 1.06)),
+        )
+        self._glow_surf = self._build_glow(self._scaled_hover, glow_color)
+
+    @staticmethod
+    def _build_glow(img: pygame.Surface, color: tuple[int, int, int]) -> pygame.Surface:
+        pad = 12
+        glow = pygame.Surface((img.get_width() + pad * 2, img.get_height() + pad * 2), pygame.SRCALPHA)
+        mask = pygame.mask.from_surface(img)
+        outline = mask.outline()
+        if outline:
+            shifted = [(x + pad, y + pad) for (x, y) in outline]
+            pygame.draw.lines(glow, (*color, 110), True, shifted, 5)
+        return glow
+
+    def handle_event(self, event: pygame.event.Event) -> bool:
+        if not self.enabled:
+            return False
+
+        if event.type == pygame.MOUSEMOTION:
+            self.hovered = self.rect.collidepoint(event.pos)
+            return False
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.rect.collidepoint(event.pos):
+                self._pressed_down = True
+                return True
+
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            was_down = self._pressed_down
+            self._pressed_down = False
+            if was_down and self.rect.collidepoint(event.pos):
+                if self.on_click:
+                    self.on_click()
+                return True
+
+        if event.type == pygame.KEYDOWN and self.focused:
+            if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+                if self.on_click:
+                    self.on_click()
+                return True
+
+        return False
+
+    def update(self, dt: float) -> None:
+        active = self.enabled and (self.hovered or self.focused)
+        target_hover = 1.0 if active else 0.0
+        target_press = 1.0 if (self.enabled and self._pressed_down) else 0.0
+        self.hover_t += (target_hover - self.hover_t) * min(1.0, 12.0 * dt)
+        self.press_t += (target_press - self.press_t) * min(1.0, 18.0 * dt)
+
+    def draw(self, surface: pygame.Surface) -> None:
+        if self.hover_t > 0.02 and self.enabled:
+            g = self._glow_surf.copy()
+            g.set_alpha(int(255 * self.hover_t))
+            g_rect = g.get_rect(center=self.rect.center)
+            surface.blit(g, g_rect)
+
+        if self.hover_t > 0.5:
+            img = self._scaled_hover
+        else:
+            img = self._scaled_normal
+
+        if not self.enabled:
+            img = img.copy()
+            img.set_alpha(110)
+
+        offset_y = int(round(3.0 * self.press_t))
+        draw_rect = img.get_rect(center=(self.rect.centerx, self.rect.centery + offset_y))
+        surface.blit(img, draw_rect)
