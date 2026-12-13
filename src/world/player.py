@@ -1,21 +1,24 @@
 import pygame
 from settings import *
 
+COLOANE = 7 # coloana 0 e idle, restul sunt pt mers
+RANDURI = ['down', 'up', 'left', 'right']
+FACING = {
+    'down': pygame.math.Vector2(0, 1),
+    'up': pygame.math.Vector2(0, -1),
+    'left': pygame.math.Vector2(-1, 0),
+    'right': pygame.math.Vector2(1, 0),
+}
+
+
 class Player:
-    def __init__(self):
-        # player-ul este un patrat albastru
-
+    def __init__(self, spawn=None):
         self.sheet = pygame.image.load(SPRITES_DIR / 'player_spritesheet.png').convert_alpha()
-        self.player_frame_width = 41
-        self.player_frame_height = 80
+        # luam marimea unui cadru din sheet ca sa nu o mai schimbam de mana
+        self.player_frame_width = self.sheet.get_width() // COLOANE
+        self.player_frame_height = self.sheet.get_height() // len(RANDURI)
 
-        self.animations = {
-            'up': [],
-            'down': [],
-            'left': [],
-            'right': []
-        }
-
+        self.animations = {directie: [] for directie in RANDURI}
         self.incarca_cadre()
 
         self.direction = 'down'
@@ -24,30 +27,43 @@ class Player:
         self.animation_speed = 8
 
         self.image = self.animations[self.direction][0]
-        self.rect = self.image.get_rect(center=(width // 2, height // 2))
+        self.rect = self.image.get_rect()
 
-        self.pos = pygame.math.Vector2(self.rect.center)
+        # hitbox doar la picioare ca sa poata trece prin spatele mobilei
+        self.hitbox = pygame.FRect(0, 0, *PLAYER_HITBOX)
+        if spawn is None:
+            spawn = (width // 2, height // 2 + self.player_frame_height // 2)
+        self.place(spawn)
+
+    @property
+    def facing(self):
+        # o sa ne trebuiasca la interactiuni cu E
+        return FACING[self.direction]
+
+    def place(self, feet_pos):
+        self.hitbox.midbottom = feet_pos
+        self._sync_rect()
+
+    def _sync_rect(self):
+        self.rect.midbottom = (round(self.hitbox.centerx), round(self.hitbox.bottom))
 
     def incarca_cadre(self):
-        # mapam randurile
-        randuri = ['down', 'up', 'left', 'right']
-        
-        for rand_idx, directie in enumerate(randuri):
-            for coloana in range(7):
+        for rand_idx, directie in enumerate(RANDURI):
+            for coloana in range(COLOANE):
                 x = coloana * self.player_frame_width
                 y = rand_idx * self.player_frame_height
-                
+
                 # facem o suprafata goala si perfect transparenta (srcalpha)
                 cadru = pygame.Surface((self.player_frame_width, self.player_frame_height), pygame.SRCALPHA)
-                
+
                 # decupam bucata din sheet si o lipim pe suprafata goala
                 cadru.blit(self.sheet, (0, 0), (x, y, self.player_frame_width, self.player_frame_height))
-                
+
                 self.animations[directie].append(cadru)
 
-    def move_player(self, keys, dt):
+    def input(self, keys):
         # verifica ce taste s-au apasat
-        directie = pygame.math.Vector2(0,0)
+        directie = pygame.math.Vector2(0, 0)
 
         if keys[pygame.K_w]:
             directie.y -= 1
@@ -61,39 +77,56 @@ class Player:
         if keys[pygame.K_d]:
             directie.x += 1
             self.direction = 'right'
-        
+
         if directie.length() > 0:
-            self.status = 'walk'
             directie = directie.normalize()
+            self.status = 'sprint' if keys[pygame.K_LSHIFT] else 'walk'
+        else:
+            self.status = 'idle'
+        return directie
 
-            if keys[pygame.K_LSHIFT]:
-                self.status = 'sprint'
-                dt *= sprint_multiplier
+    def move(self, directie, dt, colliders):
+        viteza = player_speed * (sprint_multiplier if self.status == 'sprint' else 1)
+        miscare = directie * viteza * dt
 
-            self.pos += directie * player_speed * dt
-            self.rect.center = (round(self.pos.x), round(self.pos.y))
+        # mai intai pe x si dupa pe y ca sa alunece pe langa pereti
+        self.hitbox.x += miscare.x
+        for r in colliders:
+            if self.hitbox.colliderect(r):
+                if miscare.x > 0:
+                    self.hitbox.right = r.left
+                elif miscare.x < 0:
+                    self.hitbox.left = r.right
+
+        self.hitbox.y += miscare.y
+        for r in colliders:
+            if self.hitbox.colliderect(r):
+                if miscare.y > 0:
+                    self.hitbox.bottom = r.top
+                elif miscare.y < 0:
+                    self.hitbox.top = r.bottom
+
+        self._sync_rect()
 
     def animare(self, dt):
         if self.status == 'idle':
             self.frame_index = 0 # idle
-        elif self.status == 'walk':
-            self.frame_index += self.animation_speed * dt
         else:
-            self.frame_index += self.animation_speed * dt * sprint_multiplier
-        if self.frame_index >= 7:
-            self.frame_index = 1
-                
+            viteza = self.animation_speed * (sprint_multiplier if self.status == 'sprint' else 1)
+            if self.frame_index < 1:
+                self.frame_index = 1 # mersul incepe de la 1 nu de la idle
+            self.frame_index += viteza * dt
+            if self.frame_index >= COLOANE:
+                self.frame_index = 1 + (self.frame_index - 1) % (COLOANE - 1)
+
         # facem update la imaginea afisata
         self.image = self.animations[self.direction][int(self.frame_index)]
 
-    def update(self, dt):
-        # misca playerul dupa wasd
+    def update(self, dt, colliders=()):
         keys = pygame.key.get_pressed()
-        self.status = 'idle'
-        self.move_player(keys, dt)
-
+        directie = self.input(keys)
+        self.move(directie, dt, colliders)
         self.animare(dt)
 
-    def draw(self, screen):
-        # desenam jucatorul pe ecran
-        screen.blit(self.image, self.rect)
+    def draw(self, surface, offset=(0, 0)):
+        surface.blit(self.image, self.rect.move(-offset[0], -offset[1]))
