@@ -1,4 +1,30 @@
 {
-  "items": {},
+  "items": {
+    "switcher_radio": {
+      "nume": "Switcher radio",
+      "icon": "switcher_radio.png",
+      "descriere": "Găsit în buzunarul Moșului. Schimbă frecvența radioului: pe fiecare post cântă un alt colind."
+    },
+    "calendar_mos": {
+      "nume": "Calendarul Moșului",
+      "icon": "calendar_mos.png",
+      "descriere": "Ce avea Moșul de făcut în decembrie. Merită citit cu atenție, mai ales ultimele zile."
+    },
+    "poza_mos_craciunita": {
+      "nume": "Poza cu Moșul",
+      "icon": "poza_mos_craciunita.png",
+      "descriere": "Moșul și Crăciunița. Pe umărul ei se vede o mână, iar persoana a fost tăiată din poză."
+    },
+    "lista_naughty": {
+      "nume": "Lista Naughty",
+      "icon": "lista_naughty.png",
+      "descriere": "Lista copiilor neascultători. Un nume a fost tăiat agresiv."
+    },
+    "lista_nice": {
+      "nume": "Lista Nice",
+      "icon": "lista_nice.png",
+      "descriere": "Lista copiilor cuminți. Un nume e scris de o mână tremurată, diferită de scrisul obișnuit al listei: „Jingle the Elf”."
+    }
+  },
   "retete": []
 }
