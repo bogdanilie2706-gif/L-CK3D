@@ -1,1 +1,139 @@
+import pygame
+import pytmx
+from settings import *
 
+# layerele din tiled in ordinea in care se deseneaza
+BELOW_LAYERS = ("Podea", "Pereti", "Decor", "Obiecte") # obiectele trebuie sortate pe y mai tarziu
+ABOVE_LAYERS = ("Deasupra",)
+KNOWN_TYPES = {"inspect", "pickup", "door", "puzzle"}
+
+EMPTY_FLOOR_TILES = (40, 25)
+
+
+class Level:
+    def __init__(self, map_name):
+        self.name = map_name
+        self.tile_size = TILE_SIZE
+        self.properties = {}
+        self.colliders = [] # (rect, vizibil_daca sau None)
+        self.interactables_data = []
+        self.spawns = {}
+
+        path = MAPS_DIR / f"{map_name}.tmx"
+        if path.exists():
+            self._load_tmx(path)
+        else:
+            print(f"[level] nu exista {path.name}, folosesc o podea goala")
+            self._make_empty_floor()
+
+        # marginile hartii sunt si ele pereti
+        w, h = self.size
+        self.border = [pygame.Rect(-32, -32, w + 64, 32), pygame.Rect(-32, h, w + 64, 32),
+                       pygame.Rect(-32, 0, 32, h), pygame.Rect(w, 0, 32, h)]
+
+    def _load_tmx(self, path):
+        # load_pygame merge doar dupa set_mode
+        self.tmx = pytmx.load_pygame(str(path))
+        self.tile_size = self.tmx.tilewidth
+        self.size = (self.tmx.width * self.tmx.tilewidth, self.tmx.height * self.tmx.tileheight)
+        self.rect = pygame.Rect(0, 0, *self.size)
+        self.properties = dict(self.tmx.properties)
+        self.below = self._render_layers(BELOW_LAYERS, transparent=False)
+        self.above = self._render_layers(ABOVE_LAYERS, transparent=True)
+        self._load_objects()
+
+    def _make_empty_floor(self):
+        # podea temporara pana facem harta in tiled
+        cols, rows = EMPTY_FLOOR_TILES
+        t = self.tile_size
+        self.size = (cols * t, rows * t)
+        self.rect = pygame.Rect(0, 0, *self.size)
+        self.below = pygame.Surface(self.size)
+        for y in range(rows):
+            for x in range(cols):
+                color = (92, 64, 44) if (x + y) % 2 == 0 else (104, 74, 52)
+                pygame.draw.rect(self.below, color, (x * t, y * t, t, t))
+        self.above = pygame.Surface(self.size, pygame.SRCALPHA)
+        self.spawns["spawn_start"] = self.rect.center
+
+    def _render_layers(self, names, transparent):
+        # desenam layerele o singura data pe o suprafata mare ca sa nu le refacem in fiecare frame
+        flags = pygame.SRCALPHA if transparent else 0
+        surf = pygame.Surface(self.size, flags)
+        if not transparent:
+            surf.fill((0, 0, 0))
+        tw, th = self.tmx.tilewidth, self.tmx.tileheight
+        for name in names:
+            layer = self._layer(name)
+            if layer is None or not isinstance(layer, pytmx.TiledTileLayer):
+                continue
+            for x, y, image in layer.tiles():
+                surf.blit(image, (x * tw, y * th))
+        return surf
+
+    def _layer(self, name):
+        try:
+            return self.tmx.get_layer_by_name(name)
+        except ValueError:
+            print(f"[level] {self.name}: lipseste layerul '{name}'")
+            return None
+
+    def _objects(self, name):
+        layer = self._layer(name)
+        return list(layer) if isinstance(layer, pytmx.TiledObjectGroup) else []
+
+    def _load_objects(self):
+        for obj in self._objects("Coliziuni"):
+            r = pygame.Rect(round(obj.x), round(obj.y), round(obj.width), round(obj.height))
+            self.colliders.append((r, obj.properties.get("vizibil_daca")))
+
+        for obj in self._objects("Interactiuni"):
+            data = dict(obj.properties)
+            data["id"] = obj.name # id ul e in campul Name din tiled pt ca pytmx nu accepta proprietatea id
+            data["rect"] = pygame.Rect(round(obj.x), round(obj.y), round(obj.width), round(obj.height))
+            where = f"{self.name}: obiectul de la ({obj.x:.0f}, {obj.y:.0f})"
+            if not obj.name:
+                print(f"[level] {where} nu are nume")
+            if data.get("tip") not in KNOWN_TYPES:
+                print(f"[level] {where} are tip necunoscut: {data.get('tip')!r}")
+            self.interactables_data.append(data)
+
+        for obj in self._objects("Spawn"):
+            self.spawns[obj.name] = (obj.x, obj.y)
+
+    def active_colliders(self, state=None):
+        # peretii cu vizibil_daca conteaza doar cat timp conditia e adevarata
+        # state o sa fie GameState ul cand il punem
+        out = list(self.border)
+        for r, cond in self.colliders:
+            if cond is None or state is None or state.check(cond):
+                out.append(r)
+        return out
+
+    def spawn(self, name):
+        if name in self.spawns:
+            return self.spawns[name]
+        print(f"[level] {self.name}: nu exista spawn ul '{name}', folosesc centrul hartii")
+        return self.rect.center
+
+    def draw_below(self, surface, offset):
+        surface.blit(self.below, (-offset[0], -offset[1]))
+
+    def draw_above(self, surface, offset):
+        surface.blit(self.above, (-offset[0], -offset[1]))
+
+    def draw_debug(self, surface, offset, font, state=None):
+        # pt F3, rosu sunt peretii, albastru obiectele si roz spawn urile
+        ox, oy = offset
+        active = set(map(tuple, self.active_colliders(state)))
+        for r, cond in self.colliders:
+            color = (255, 60, 60) if tuple(r) in active else (120, 60, 60)
+            pygame.draw.rect(surface, color, r.move(-ox, -oy), 1)
+        for d in self.interactables_data:
+            r = d["rect"].move(-ox, -oy)
+            pygame.draw.rect(surface, (60, 140, 255), r, 1)
+            surface.blit(font.render(str(d.get("id") or "?"), True, (60, 140, 255)), (r.x, r.bottom + 1))
+        for name, (x, y) in self.spawns.items():
+            p = (round(x - ox), round(y - oy))
+            pygame.draw.circle(surface, (255, 100, 200), p, 3)
+            surface.blit(font.render(name, True, (255, 100, 200)), (p[0] + 5, p[1] - 6))
