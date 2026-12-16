@@ -1,6 +1,30 @@
 import pygame
 
 
+class HiddenZone:
+    # o camera acoperita cu negru cat timp e adevarata conditia, dupa dispare treptat
+    def __init__(self, rect, conditie, timp=0.6):
+        self.rect = rect
+        self.conditie = conditie
+        self.viteza = 255 / timp
+        self.alpha = None # il aflam la primul update, ca sa nu se vada animatia cand intri in harta
+        self.surf = pygame.Surface(rect.size)
+
+    def update(self, dt, state):
+        tinta = 255 if state.check(self.conditie) else 0
+        if self.alpha is None:
+            self.alpha = tinta
+        elif self.alpha < tinta:
+            self.alpha = min(tinta, self.alpha + self.viteza * dt)
+        else:
+            self.alpha = max(tinta, self.alpha - self.viteza * dt)
+
+    def draw(self, surface, offset):
+        if self.alpha:
+            self.surf.set_alpha(int(self.alpha))
+            surface.blit(self.surf, self.rect.move(-offset[0], -offset[1]))
+
+
 class Darkness:
     # intunericul din camere, se vede doar un cerc in jurul playerului
     def __init__(self, radius=90, alpha=240):

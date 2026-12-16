@@ -169,6 +169,7 @@ class Game:
         if self.mode == Mode.PLAY:      # playerul se misca doar in joc
             if not self.message:
                 self.player.update(dt, self.level.active_colliders(self.state))
+            self.level.update(dt, self.state)
             self.camera.update(dt, self.player.rect.center, self.level.rect, self.screen.get_size())
 
     def draw(self):
@@ -193,6 +194,7 @@ class Game:
         self.level.draw_below(self.world_surf, offset)
         self.level.draw_sorted(self.world_surf, offset, self.state, self.player)
         self.level.draw_above(self.world_surf, offset)
+        self.level.draw_hidden(self.world_surf, offset)
         if self.level.is_dark(self.state):
             centru = (self.player.rect.centerx - offset[0], self.player.rect.centery - offset[1])
             self.darkness.draw(self.world_surf, centru)

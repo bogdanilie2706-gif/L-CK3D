@@ -2,6 +2,7 @@ import pygame
 import pytmx
 from settings import *
 from world.interactable import Interactable
+from world.mechanics import HiddenZone
 
 # layerele din tiled in ordinea in care se deseneaza
 BELOW_LAYERS = ("Podea", "Pereti", "Decor")
@@ -21,6 +22,7 @@ class Level:
         self.interactables_data = []
         self.spawns = {}
         self.object_tiles = [] # (imagine, pozitie, y dupa care sortam)
+        self.hidden_zones = [] # camere care nu se vad pana nu se deschide usa
 
         path = MAPS_DIR / f"{map_name}.tmx"
         if path.exists():
@@ -50,25 +52,49 @@ class Level:
 
     def _make_empty_floor(self):
         # podea temporara pana facem harta in tiled
+        # in dreapta e camera ascunsa, despartita de un perete cu o usa
         cols, rows = EMPTY_FLOOR_TILES
         t = self.tile_size
         self.size = (cols * t, rows * t)
         self.rect = pygame.Rect(0, 0, *self.size)
         self.below = pygame.Surface(self.size)
+        perete_x = cols - 11
+        usa_y = rows // 2 - 1
         for y in range(rows):
             for x in range(cols):
-                color = (92, 64, 44) if (x + y) % 2 == 0 else (104, 74, 52)
-                pygame.draw.rect(self.below, color, (x * t, y * t, t, t))
+                if x == perete_x and y in (usa_y, usa_y + 1):
+                    culoare = (120, 88, 60) # podeaua de sub usa
+                elif x == perete_x:
+                    culoare = (45, 35, 30)
+                elif x > perete_x:
+                    culoare = ((70, 72, 80), (80, 82, 92))[(x + y) % 2]
+                else:
+                    culoare = ((92, 64, 44), (104, 74, 52))[(x + y) % 2]
+                pygame.draw.rect(self.below, culoare, (x * t, y * t, t, t))
         self.above = pygame.Surface(self.size, pygame.SRCALPHA)
         self.spawns["spawn_start"] = self.rect.center
-        self._add_test_objects()
 
-    def _add_test_objects(self):
+        # peretele are o gaura de 2 tile uri unde e usa
+        self.colliders.append((pygame.Rect(perete_x * t, 0, t, usa_y * t), None))
+        self.colliders.append((pygame.Rect(perete_x * t, (usa_y + 2) * t, t, (rows - usa_y - 2) * t), None))
+        usa = pygame.Rect(perete_x * t, usa_y * t, t, 2 * t)
+        self.colliders.append((usa, "!flag:usa_test_deschisa"))
+        self.hidden_zones.append(HiddenZone(pygame.Rect((perete_x + 1) * t, 0, (cols - perete_x - 1) * t, rows * t),
+                                            "!flag:usa_test_deschisa"))
+        self._add_test_objects(usa)
+
+    def _add_test_objects(self, usa):
         # obiecte de test pt interactiuni, le scoatem cand avem harta
         # e intuneric pana aprinzi lumina, gasesti switcherul, pornesti radioul si abia dupa se deschide usa
         cx, cy = self.rect.center
         self.properties["intuneric"] = "!flag:lumina_aprinsa"
         obiecte = [
+            {"id": "usa_test", "tip": "door", "culoare": (110, 70, 40), "rect": usa,
+             "necesita": "flag:radio_pornit", "seteaza_flag": "usa_test_deschisa",
+             "vizibil_daca": "!flag:usa_test_deschisa"},
+            {"id": "seif", "tip": "inspect", "culoare": (150, 150, 160),
+             "rect": pygame.Rect(self.rect.right - 140, cy - 40, 40, 40), "solid": True,
+             "text": "Un seif mic in camera ascunsa. Aici o sa fie un puzzle."},
             {"id": "intrerupator", "tip": "inspect", "culoare": (230, 230, 200),
              "rect": pygame.Rect(cx - 40, cy - 70, 16, 16), "seteaza_flag": "lumina_aprinsa",
              "text": "Am aprins lumina."},
@@ -85,10 +111,6 @@ class Level:
              "necesita": "item:switcher_radio", "seteaza_flag": "radio_pornit",
              "text_blocat": "Un radio vechi. Ii lipseste ceva ca sa porneasca.",
              "text": "Radioul porneste si canta un colind. Undeva s-a auzit un clic."},
-            {"id": "usa_test", "tip": "door", "culoare": (110, 70, 40),
-             "rect": pygame.Rect(cx + 200, cy - 180, 48, 16), "solid": True,
-             "necesita": "flag:radio_pornit", "seteaza_flag": "usa_test_deschisa",
-             "vizibil_daca": "!flag:usa_test_deschisa"},
         ]
         for d in obiecte:
             self.interactables_data.append(d)
@@ -128,15 +150,16 @@ class Level:
                 jos += 1
             self.object_tiles.append((image, (x * tw, y * th), (jos + 1) * th))
 
-    def _layer(self, name):
+    def _layer(self, name, optional=False):
         try:
             return self.tmx.get_layer_by_name(name)
         except ValueError:
-            print(f"[level] {self.name}: lipseste layerul '{name}'")
+            if not optional:
+                print(f"[level] {self.name}: lipseste layerul '{name}'")
             return None
 
-    def _objects(self, name):
-        layer = self._layer(name)
+    def _objects(self, name, optional=False):
+        layer = self._layer(name, optional)
         return list(layer) if isinstance(layer, pytmx.TiledObjectGroup) else []
 
     def _load_objects(self):
@@ -157,6 +180,16 @@ class Level:
 
         for obj in self._objects("Spawn"):
             self.spawns[obj.name] = (obj.x, obj.y)
+
+        # layerul Ascunse nu e obligatoriu, il au doar hartile cu camere ascunse
+        for obj in self._objects("Ascunse", optional=True):
+            r = pygame.Rect(round(obj.x), round(obj.y), round(obj.width), round(obj.height))
+            where = f"{self.name}: zona ascunsa de la ({obj.x:.0f}, {obj.y:.0f})"
+            cond = obj.properties.get("ascuns_daca")
+            if cond:
+                self.hidden_zones.append(HiddenZone(r, cond))
+            else:
+                print(f"[level] {where} nu are ascuns_daca")
 
     def active_colliders(self, state=None):
         # peretii cu vizibil_daca conteaza doar cat timp conditia e adevarata
@@ -208,6 +241,14 @@ class Level:
 
     def draw_above(self, surface, offset):
         surface.blit(self.above, (-offset[0], -offset[1]))
+
+    def update(self, dt, state):
+        for z in self.hidden_zones:
+            z.update(dt, state)
+
+    def draw_hidden(self, surface, offset):
+        for z in self.hidden_zones:
+            z.draw(surface, offset)
 
     def draw_debug(self, surface, offset, font, state=None):
         # pt F3, rosu sunt peretii, albastru obiectele si roz spawn urile
