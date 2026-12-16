@@ -19,7 +19,6 @@ CAMERA_SMOOTH = 8 # cat de repede vine camera dupa player
 
 # harta
 TILE_SIZE = 32
-START_MAP = "cabana" # daca nu exista cabana.tmx in maps se face o podea goala
 START_SPAWN = "spawn_start"
 PLAYER_HITBOX = (24, 12) # doar picioarele se lovesc de pereti
 

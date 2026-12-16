@@ -4,6 +4,7 @@ from enum import Enum, auto
 
 import pygame
 from settings import *
+from logic.game_state import GameState
 from ui.menus import Interfata
 from world.camera import Camera
 from world.level import Level
@@ -32,7 +33,7 @@ class Game:
         self.clock = pygame.time.Clock()
         self.running = True
 
-        self.state = None # aici o sa vina GameState ul de la gheorghe
+        self.state = GameState()
         self.camera = Camera()
         self.level = None
         self.player = None
@@ -68,7 +69,9 @@ class Game:
     # schimbam modul doar din functiile astea
 
     def new_game(self):
-        self.load_level(START_MAP, START_SPAWN)
+        # la fiecare joc nou pornim cu flaguri si inventar goale
+        self.state = GameState()
+        self.load_level(self.state.current_room, START_SPAWN)
         self.mode = Mode.PLAY
         self.ui.menu_active = False
 
