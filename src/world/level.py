@@ -4,7 +4,8 @@ from settings import *
 from world.interactable import Interactable
 
 # layerele din tiled in ordinea in care se deseneaza
-BELOW_LAYERS = ("Podea", "Pereti", "Decor", "Obiecte") # obiectele trebuie sortate pe y mai tarziu
+BELOW_LAYERS = ("Podea", "Pereti", "Decor")
+SORTED_LAYER = "Obiecte" # se deseneaza impreuna cu playerul, sortat pe y
 ABOVE_LAYERS = ("Deasupra",)
 KNOWN_TYPES = {"inspect", "pickup", "door", "puzzle"}
 
@@ -19,6 +20,7 @@ class Level:
         self.colliders = [] # (rect, vizibil_daca sau None)
         self.interactables_data = []
         self.spawns = {}
+        self.object_tiles = [] # (imagine, pozitie, y dupa care sortam)
 
         path = MAPS_DIR / f"{map_name}.tmx"
         if path.exists():
@@ -43,6 +45,7 @@ class Level:
         self.properties = dict(self.tmx.properties)
         self.below = self._render_layers(BELOW_LAYERS, transparent=False)
         self.above = self._render_layers(ABOVE_LAYERS, transparent=True)
+        self._load_object_tiles()
         self._load_objects()
 
     def _make_empty_floor(self):
@@ -68,16 +71,16 @@ class Level:
             {"id": "semineu", "tip": "inspect", "culoare": (150, 60, 40),
              "rect": pygame.Rect(cx - 200, cy - 160, 64, 48),
              "text": "Focul inca arde. Cineva a fost aici de curand.", "solid": True},
-
+            {"id": "brad", "tip": "inspect", "culoare": (40, 110, 60),
+             "rect": pygame.Rect(cx + 40, cy - 150, 40, 90),
+             "text": "Un brad mare. Poti sa treci prin spatele lui.", "solid": True},
             {"id": "switcher", "tip": "pickup", "item": "switcher_radio", "culoare": (220, 200, 80),
              "rect": pygame.Rect(cx + 120, cy + 60, 16, 16)},
-
             {"id": "radio", "tip": "puzzle", "culoare": (90, 90, 110),
              "rect": pygame.Rect(cx - 260, cy + 80, 32, 32), "solid": True,
              "necesita": "item:switcher_radio", "seteaza_flag": "radio_pornit",
              "text_blocat": "Un radio vechi. Ii lipseste ceva ca sa porneasca.",
              "text": "Radioul porneste si canta un colind. Undeva s-a auzit un clic."},
-
             {"id": "usa_test", "tip": "door", "culoare": (110, 70, 40),
              "rect": pygame.Rect(cx + 200, cy - 180, 48, 16), "solid": True,
              "necesita": "flag:radio_pornit", "seteaza_flag": "usa_test_deschisa",
@@ -86,7 +89,11 @@ class Level:
         for d in obiecte:
             self.interactables_data.append(d)
             if d.pop("solid", False):
-                self.colliders.append((d["rect"], d.get("vizibil_daca")))
+                # doar partea de jos e solida, ca sa poti trece prin spatele obiectului
+                r = d["rect"].copy()
+                r.height = min(r.height, 16)
+                r.bottom = d["rect"].bottom
+                self.colliders.append((r, d.get("vizibil_daca")))
 
     def _render_layers(self, names, transparent):
         # desenam layerele o singura data pe o suprafata mare ca sa nu le refacem in fiecare frame
@@ -102,6 +109,20 @@ class Level:
             for x, y, image in layer.tiles():
                 surf.blit(image, (x * tw, y * th))
         return surf
+
+    def _load_object_tiles(self):
+        # tile urile din Obiecte se sorteaza dupa baza obiectului din care fac parte
+        # adica dupa ultimul tile de sub ele pe aceeasi coloana, ca un brad sa fie sortat tot dupa trunchi
+        layer = self._layer(SORTED_LAYER)
+        if layer is None or not isinstance(layer, pytmx.TiledTileLayer):
+            return
+        tw, th = self.tmx.tilewidth, self.tmx.tileheight
+        ocupat = {(x, y) for x, y, _ in layer.tiles()}
+        for x, y, image in layer.tiles():
+            jos = y
+            while (x, jos + 1) in ocupat:
+                jos += 1
+            self.object_tiles.append((image, (x * tw, y * th), (jos + 1) * th))
 
     def _layer(self, name):
         try:
@@ -135,7 +156,6 @@ class Level:
 
     def active_colliders(self, state=None):
         # peretii cu vizibil_daca conteaza doar cat timp conditia e adevarata
-        # state o sa fie GameState ul cand il punem
         out = list(self.border)
         for r, cond in self.colliders:
             if cond is None or state is None or state.check(cond):
@@ -162,10 +182,20 @@ class Level:
     def draw_below(self, surface, offset):
         surface.blit(self.below, (-offset[0], -offset[1]))
 
-    def draw_objects(self, surface, offset, state):
-        for o in self.interactables:
-            if o.visible(state):
-                o.draw(surface, offset)
+    def draw_sorted(self, surface, offset, state, player):
+        # tot ce poate fi in fata sau in spatele playerului, desenat de sus in jos
+        de_desenat = [(y, "tile", (img, pos)) for img, pos, y in self.object_tiles]
+        de_desenat += [(o.rect.bottom, "obiect", o) for o in self.interactables if o.visible(state)]
+        de_desenat.append((player.rect.bottom, "player", player))
+        de_desenat.sort(key=lambda d: d[0])
+
+        ox, oy = offset
+        for _, fel, lucru in de_desenat:
+            if fel == "tile":
+                img, (x, y) = lucru
+                surface.blit(img, (x - ox, y - oy))
+            else:
+                lucru.draw(surface, offset)
 
     def draw_above(self, surface, offset):
         surface.blit(self.above, (-offset[0], -offset[1]))

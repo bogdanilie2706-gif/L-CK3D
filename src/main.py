@@ -188,8 +188,7 @@ class Game:
         offset = self.camera.offset((sw, sh))
         self.world_surf.fill((10, 10, 14))
         self.level.draw_below(self.world_surf, offset)
-        self.level.draw_objects(self.world_surf, offset, self.state)
-        self.player.draw(self.world_surf, offset)
+        self.level.draw_sorted(self.world_surf, offset, self.state, self.player)
         self.level.draw_above(self.world_surf, offset)
         if not self.message:
             self._draw_hint(offset)
