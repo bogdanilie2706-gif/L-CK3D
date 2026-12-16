@@ -1,6 +1,7 @@
 import pygame
 import pytmx
 from settings import *
+from world.interactable import Interactable
 
 # layerele din tiled in ordinea in care se deseneaza
 BELOW_LAYERS = ("Podea", "Pereti", "Decor", "Obiecte") # obiectele trebuie sortate pe y mai tarziu
@@ -25,6 +26,8 @@ class Level:
         else:
             print(f"[level] nu exista {path.name}, folosesc o podea goala")
             self._make_empty_floor()
+
+        self.interactables = [Interactable(d) for d in self.interactables_data]
 
         # marginile hartii sunt si ele pereti
         w, h = self.size
@@ -55,6 +58,35 @@ class Level:
                 pygame.draw.rect(self.below, color, (x * t, y * t, t, t))
         self.above = pygame.Surface(self.size, pygame.SRCALPHA)
         self.spawns["spawn_start"] = self.rect.center
+        self._add_test_objects()
+
+    def _add_test_objects(self):
+        # obiecte de test pt interactiuni, le scoatem cand avem harta
+        # gasesti switcherul, pornesti radioul cu el si abia dupa se deschide usa
+        cx, cy = self.rect.center
+        obiecte = [
+            {"id": "semineu", "tip": "inspect", "culoare": (150, 60, 40),
+             "rect": pygame.Rect(cx - 200, cy - 160, 64, 48),
+             "text": "Focul inca arde. Cineva a fost aici de curand.", "solid": True},
+
+            {"id": "switcher", "tip": "pickup", "item": "switcher_radio", "culoare": (220, 200, 80),
+             "rect": pygame.Rect(cx + 120, cy + 60, 16, 16)},
+
+            {"id": "radio", "tip": "puzzle", "culoare": (90, 90, 110),
+             "rect": pygame.Rect(cx - 260, cy + 80, 32, 32), "solid": True,
+             "necesita": "item:switcher_radio", "seteaza_flag": "radio_pornit",
+             "text_blocat": "Un radio vechi. Ii lipseste ceva ca sa porneasca.",
+             "text": "Radioul porneste si canta un colind. Undeva s-a auzit un clic."},
+
+            {"id": "usa_test", "tip": "door", "culoare": (110, 70, 40),
+             "rect": pygame.Rect(cx + 200, cy - 180, 48, 16), "solid": True,
+             "necesita": "flag:radio_pornit", "seteaza_flag": "usa_test_deschisa",
+             "vizibil_daca": "!flag:usa_test_deschisa"},
+        ]
+        for d in obiecte:
+            self.interactables_data.append(d)
+            if d.pop("solid", False):
+                self.colliders.append((d["rect"], d.get("vizibil_daca")))
 
     def _render_layers(self, names, transparent):
         # desenam layerele o singura data pe o suprafata mare ca sa nu le refacem in fiecare frame
@@ -116,8 +148,24 @@ class Level:
         print(f"[level] {self.name}: nu exista spawn ul '{name}', folosesc centrul hartii")
         return self.rect.center
 
+    def interactable_in_front(self, player, state):
+        # o zona mica in fata picioarelor, in directia in care se uita playerul
+        zona = pygame.Rect(0, 0, 28, 28)
+        zona.center = (player.hitbox.centerx + player.facing.x * 20,
+                       player.hitbox.centery + player.facing.y * 20)
+        gasite = [o for o in self.interactables if o.visible(state) and o.rect.colliderect(zona)]
+        if not gasite:
+            return None
+        # daca sunt mai multe il luam pe cel mai apropiat
+        return min(gasite, key=lambda o: pygame.Vector2(o.rect.center).distance_to(zona.center))
+
     def draw_below(self, surface, offset):
         surface.blit(self.below, (-offset[0], -offset[1]))
+
+    def draw_objects(self, surface, offset, state):
+        for o in self.interactables:
+            if o.visible(state):
+                o.draw(surface, offset)
 
     def draw_above(self, surface, offset):
         surface.blit(self.above, (-offset[0], -offset[1]))
