@@ -1,0 +1,38 @@
+{
+  "cutie_electrica": {"titlu": "Cutia electrică", "cod": "1224"},
+  "carti": {
+    "titlu": "Dulapul cu cărți",
+    "carti": [
+      {"id": "micul_print", "titlu": "Micul prinț", "autor": "Antoine de Saint-Exupéry", "initiale": "A.S.E.", "culoare": [70, 110, 160]},
+      {"id": "cantec_craciun", "titlu": "Un cântec de Crăciun", "autor": "Charles Dickens", "initiale": "C.D.", "culoare": [150, 40, 45]},
+      {"id": "orient_express", "titlu": "Crimă în Orient Express", "autor": "Agatha Christie", "initiale": "A.C.", "culoare": [60, 60, 70]},
+      {"id": "spargator_nuci", "titlu": "Spărgătorul de nuci", "autor": "E.T.A. Hoffmann", "initiale": "E.T.A.H.", "culoare": [190, 140, 50]},
+      {"id": "moby_dick", "titlu": "Moby Dick", "autor": "Herman Melville", "initiale": "H.M.", "culoare": [40, 90, 110]},
+      {"id": "chibrituri", "titlu": "Mica vânzătoare de chibrituri", "autor": "Hans Christian Andersen", "initiale": "H.C.A.", "culoare": [120, 60, 110]},
+      {"id": "alice", "titlu": "Alice în Țara Minunilor", "autor": "Lewis Carroll", "initiale": "L.C.", "culoare": [60, 130, 90]},
+      {"id": "mandrie", "titlu": "Mândrie și prejudecată", "autor": "Jane Austen", "initiale": "J.A.", "culoare": [160, 90, 70]},
+      {"id": "hobbitul", "titlu": "Hobbitul", "autor": "J.R.R. Tolkien", "initiale": "J.R.R.T.", "culoare": [100, 120, 50]},
+      {"id": "frankenstein", "titlu": "Frankenstein", "autor": "Mary Shelley", "initiale": "M.S.", "culoare": [80, 70, 60]},
+      {"id": "dracula", "titlu": "Dracula", "autor": "Bram Stoker", "initiale": "B.S.", "culoare": [110, 25, 35]},
+      {"id": "muschetari", "titlu": "Cei trei mușchetari", "autor": "Alexandre Dumas", "initiale": "A.D.", "culoare": [35, 70, 120]},
+      {"id": "insula_comorilor", "titlu": "Insula comorilor", "autor": "Robert Louis Stevenson", "initiale": "R.L.S.", "culoare": [170, 120, 60]},
+      {"id": "robinson", "titlu": "Robinson Crusoe", "autor": "Daniel Defoe", "initiale": "D.D.", "culoare": [90, 100, 70]},
+      {"id": "fram", "titlu": "Fram, ursul polar", "autor": "Cezar Petrescu", "initiale": "C.P.", "culoare": [150, 160, 170]},
+      {"id": "amintiri", "titlu": "Amintiri din copilărie", "autor": "Ion Creangă", "initiale": "I.C.", "culoare": [140, 100, 40]}
+    ],
+    "corecte": ["cantec_craciun", "spargator_nuci", "chibrituri"]
+  },
+  "reni": {"titlu": "Panoul renilor", "aranjare": ["Comet", "Blitzen", "Dasher", "Cupid", "Vixen", "Dancer", "Donder", "Prancer"]},
+  "radio": {
+    "titlu": "Radioul",
+    "frecvente": [
+      {"id": "standard", "frecventa": "88.5", "text_fara_audio": "Doar statică. Din când în când se aude un clinchet slab de zurgălăi."},
+      {"id": "colind_clopotei", "frecventa": "91.3", "audio": "colinde/colind_1.ogg", "text_fara_audio": "„Dashing through the snow, in a one-horse open sleigh...”"},
+      {"id": "colind_noapte", "frecventa": "94.7", "audio": "colinde/colind_2.ogg", "text_fara_audio": "„Silent night, holy night, all is calm, all is bright...”"},
+      {"id": "colind_brad", "frecventa": "98.2", "audio": "colinde/colind_3.ogg", "text_fara_audio": "„O, brad frumos, o, brad frumos, ce mândru ești...”"},
+      {"id": "colind_reni", "frecventa": "101.2", "audio": "colinde/colind_reni.ogg", "text_fara_audio": "„Now, Dasher! now, Dancer! now, Prancer and Vixen!\nOn, Comet! on, Cupid! on, Donder and Blitzen!”"},
+      {"id": "colind_sanie", "frecventa": "104.6", "audio": "colinde/colind_4.ogg", "text_fara_audio": "„Deck the halls with boughs of holly, fa la la la la, la la la la...”"},
+      {"id": "colind_urare", "frecventa": "107.9", "audio": "colinde/colind_5.ogg", "text_fara_audio": "„We wish you a merry Christmas and a happy new year...”"}
+    ]
+  }
+}
