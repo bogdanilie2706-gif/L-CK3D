@@ -20,7 +20,8 @@ CAMERA_SMOOTH = 8 # cat de repede vine camera dupa player
 # harta
 TILE_SIZE = 32
 START_SPAWN = "spawn_start"
-PLAYER_HITBOX = (24, 12) # doar picioarele se lovesc de pereti
+PLAYER_HEIGHT = 56 # in sheet are 80, il micsoram ca sa incapa pe usi
+PLAYER_HITBOX = (18, 10) # doar picioarele se lovesc de pereti
 
 # cai catre resurse relative la folderul proiectului
 BASE_DIR = Path(__file__).resolve().parent.parent
