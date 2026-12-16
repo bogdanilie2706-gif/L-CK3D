@@ -42,6 +42,11 @@ class Game:
         self.debug = False
         self.debug_font = pygame.font.SysFont("arial", 11)
 
+        # mesajul de la interactiuni, pana face gheorghe fereastra de inspectare
+        self.message = None
+        self.message_font = pygame.font.SysFont("arial", 20)
+        self.hint_font = pygame.font.SysFont("arial", 10, bold=True)
+
         self.ui = Interfata()
         self.pause_overlay = self._make_pause_overlay()
         self.mode = Mode.MENU # menu game pause etc
@@ -71,6 +76,7 @@ class Game:
     def new_game(self):
         # la fiecare joc nou pornim cu flaguri si inventar goale
         self.state = GameState()
+        self.message = None
         self.load_level(self.state.current_room, START_SPAWN)
         self.mode = Mode.PLAY
         self.ui.menu_active = False
@@ -130,6 +136,12 @@ class Game:
                         self.to_menu()
 
     def _handle_play_event(self, event):
+        # cat e deschis mesajul doar il inchidem
+        if self.message:
+            if event.type == pygame.KEYDOWN and event.key in (pygame.K_e, pygame.K_ESCAPE, pygame.K_SPACE, pygame.K_RETURN):
+                self.message = None
+            return
+
         # zoom pe ctrl + rotita, pinch ul de pe touchpad vine tot ca ctrl + rotita
         if event.type == pygame.MOUSEWHEEL and pygame.key.get_mods() & pygame.KMOD_CTRL:
             self.camera.zoom_by(ZOOM_STEP ** event.precise_y)
@@ -144,12 +156,16 @@ class Game:
                 self.camera.zoom_by(1 / ZOOM_STEP)
             elif event.key == pygame.K_F3:
                 self.debug = not self.debug
-            # alte butoane cum ar fi E sau F depinde ce folosim
+            elif event.key == pygame.K_e:
+                obiect = self.level.interactable_in_front(self.player, self.state)
+                if obiect:
+                    self.message = obiect.interact(self.state)
 
     def update(self, dt):
         self.ui.update()                 # animatii meniu, hover, cursor
         if self.mode == Mode.PLAY:      # playerul se misca doar in joc
-            self.player.update(dt, self.level.active_colliders(self.state))
+            if not self.message:
+                self.player.update(dt, self.level.active_colliders(self.state))
             self.camera.update(dt, self.player.rect.center, self.level.rect, self.screen.get_size())
 
     def draw(self):
@@ -172,13 +188,55 @@ class Game:
         offset = self.camera.offset((sw, sh))
         self.world_surf.fill((10, 10, 14))
         self.level.draw_below(self.world_surf, offset)
+        self.level.draw_objects(self.world_surf, offset, self.state)
         self.player.draw(self.world_surf, offset)
         self.level.draw_above(self.world_surf, offset)
+        if not self.message:
+            self._draw_hint(offset)
         if self.debug:
             self._draw_debug(offset)
 
         # scale si nu smoothscale ca sa ramana pixel art ul clar
         pygame.transform.scale(self.world_surf, (sw, sh), self.screen)
+        if self.message:
+            self._draw_message()
+
+    def _draw_hint(self, offset):
+        # un E mic deasupra obiectului din fata playerului
+        obiect = self.level.interactable_in_front(self.player, self.state)
+        if not obiect:
+            return
+        litera = self.hint_font.render("E", True, (40, 30, 20))
+        box = litera.get_rect().inflate(6, 2)
+        box.midbottom = (obiect.rect.centerx - offset[0], obiect.rect.top - offset[1] - 3)
+        pygame.draw.rect(self.world_surf, (245, 235, 210), box, border_radius=3)
+        self.world_surf.blit(litera, litera.get_rect(center=box.center))
+
+    def _draw_message(self):
+        # caseta simpla jos pe ecran, temporara
+        sw, sh = self.screen.get_size()
+        box = pygame.Rect(0, 0, min(sw - 40, 700), 110)
+        box.midbottom = (sw // 2, sh - 20)
+        pygame.draw.rect(self.screen, (25, 20, 18), box, border_radius=8)
+        pygame.draw.rect(self.screen, (200, 170, 110), box, 2, border_radius=8)
+
+        # impartim textul pe randuri dupa latimea casetei
+        randuri, rand = [], ""
+        for cuvant in self.message.split():
+            incercare = f"{rand} {cuvant}".strip()
+            if self.message_font.size(incercare)[0] > box.width - 30:
+                randuri.append(rand)
+                rand = cuvant
+            else:
+                rand = incercare
+        randuri.append(rand)
+
+        y = box.top + 15
+        for r in randuri[:3]:
+            self.screen.blit(self.message_font.render(r, True, (240, 230, 210)), (box.left + 15, y))
+            y += 26
+        hint = self.debug_font.render("E pentru a inchide", True, (160, 150, 130))
+        self.screen.blit(hint, hint.get_rect(bottomright=(box.right - 10, box.bottom - 6)))
 
     def _draw_debug(self, offset):
         ox, oy = offset
