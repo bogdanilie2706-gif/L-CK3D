@@ -1,6 +1,7 @@
 import pygame
 import pytmx
 from settings import *
+from logic.game_state import GameState
 from world.interactable import Interactable
 from world.mechanics import HiddenZone
 
@@ -162,16 +163,30 @@ class Level:
         layer = self._layer(name, optional)
         return list(layer) if isinstance(layer, pytmx.TiledObjectGroup) else []
 
+    def _conditie(self, cond, where):
+        # o conditie scrisa gresit in tiled nu trebuie sa opreasca jocul, o ignoram si scriem in consola
+        if not cond:
+            return None
+        try:
+            GameState().check(cond)
+            return cond
+        except ValueError as e:
+            print(f"[level] {where}: {e}")
+            return None
+
     def _load_objects(self):
         for obj in self._objects("Coliziuni"):
             r = pygame.Rect(round(obj.x), round(obj.y), round(obj.width), round(obj.height))
-            self.colliders.append((r, obj.properties.get("vizibil_daca")))
+            where = f"{self.name}: coliziunea de la ({obj.x:.0f}, {obj.y:.0f})"
+            self.colliders.append((r, self._conditie(obj.properties.get("vizibil_daca"), where)))
 
         for obj in self._objects("Interactiuni"):
             data = dict(obj.properties)
             data["id"] = obj.name # id ul e in campul Name din tiled pt ca pytmx nu accepta proprietatea id
             data["rect"] = pygame.Rect(round(obj.x), round(obj.y), round(obj.width), round(obj.height))
             where = f"{self.name}: obiectul de la ({obj.x:.0f}, {obj.y:.0f})"
+            for cheie in ("vizibil_daca", "necesita"):
+                data[cheie] = self._conditie(data.get(cheie), where)
             if not obj.name:
                 print(f"[level] {where} nu are nume")
             if data.get("tip") not in KNOWN_TYPES:
@@ -185,7 +200,7 @@ class Level:
         for obj in self._objects("Ascunse", optional=True):
             r = pygame.Rect(round(obj.x), round(obj.y), round(obj.width), round(obj.height))
             where = f"{self.name}: zona ascunsa de la ({obj.x:.0f}, {obj.y:.0f})"
-            cond = obj.properties.get("ascuns_daca")
+            cond = self._conditie(obj.properties.get("ascuns_daca"), where)
             if cond:
                 self.hidden_zones.append(HiddenZone(r, cond))
             else:
