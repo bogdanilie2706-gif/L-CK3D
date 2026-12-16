@@ -8,6 +8,7 @@ from logic.game_state import GameState
 from ui.menus import Interfata
 from world.camera import Camera
 from world.level import Level
+from world.mechanics import Darkness
 from world.player import Player
 
 
@@ -46,6 +47,8 @@ class Game:
         self.message = None
         self.message_font = pygame.font.SysFont("arial", 20)
         self.hint_font = pygame.font.SysFont("arial", 10, bold=True)
+
+        self.darkness = Darkness()
 
         self.ui = Interfata()
         self.pause_overlay = self._make_pause_overlay()
@@ -190,6 +193,9 @@ class Game:
         self.level.draw_below(self.world_surf, offset)
         self.level.draw_sorted(self.world_surf, offset, self.state, self.player)
         self.level.draw_above(self.world_surf, offset)
+        if self.level.is_dark(self.state):
+            centru = (self.player.rect.centerx - offset[0], self.player.rect.centery - offset[1])
+            self.darkness.draw(self.world_surf, centru)
         if not self.message:
             self._draw_hint(offset)
         if self.debug:

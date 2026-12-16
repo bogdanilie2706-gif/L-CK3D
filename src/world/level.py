@@ -65,9 +65,13 @@ class Level:
 
     def _add_test_objects(self):
         # obiecte de test pt interactiuni, le scoatem cand avem harta
-        # gasesti switcherul, pornesti radioul cu el si abia dupa se deschide usa
+        # e intuneric pana aprinzi lumina, gasesti switcherul, pornesti radioul si abia dupa se deschide usa
         cx, cy = self.rect.center
+        self.properties["intuneric"] = "!flag:lumina_aprinsa"
         obiecte = [
+            {"id": "intrerupator", "tip": "inspect", "culoare": (230, 230, 200),
+             "rect": pygame.Rect(cx - 40, cy - 70, 16, 16), "seteaza_flag": "lumina_aprinsa",
+             "text": "Am aprins lumina."},
             {"id": "semineu", "tip": "inspect", "culoare": (150, 60, 40),
              "rect": pygame.Rect(cx - 200, cy - 160, 64, 48),
              "text": "Focul inca arde. Cineva a fost aici de curand.", "solid": True},
@@ -161,6 +165,11 @@ class Level:
             if cond is None or state is None or state.check(cond):
                 out.append(r)
         return out
+
+    def is_dark(self, state):
+        # proprietatea intuneric din tiled e conditia cat timp camera e intunecata
+        cond = self.properties.get("intuneric")
+        return bool(cond) and state.check(cond)
 
     def spawn(self, name):
         if name in self.spawns:
