@@ -129,6 +129,7 @@ class GameState:
                 self.set_flag("cutii_12_deschise")
             else:
                 self.set_flag("camera_mosului_deschisa")
+                self.set_flag("seifuri_deschis")  # asa se cheama flagul in harta cabana.tmx
             return True
         return False
 
@@ -153,8 +154,14 @@ class GameState:
         if sorted(selected_books) == sorted(target_books) and len(selected_books) == 3:
             self.set_flag("dulap_carti_deschis")
             self.set_flag("camera_dupa_dulap_deschisa")
+            self.set_flag("biblioteca_deschisa")  # asa se cheama flagul in harta cabana.tmx
             return True
         return False
+
+    def inspect_item(self, item_id: str) -> None:
+        """Punctul 11: cand se citeste calendarul se vede ca pe 24 Mosul are 'Out dancing'."""
+        if item_id == "calendar_mos":
+            self.set_flag("calendar_24_out_dancing")
 
     def to_dict(self) -> dict[str, Any]:
         return {
