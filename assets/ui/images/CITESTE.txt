@@ -1,0 +1,4 @@
+Pune aici pozele pentru panourile de UI.
+In data/puzzles.json, la cutie_electrica, carti, reni sau radio adaugi "imagine": "nume.png" si apare o coloana cu poza in stanga panoului.
+In data/dialog.json o pagina poate fi {"text": "...", "imagine": "nume.png"} (dialoguri) iar o intrare poate avea "imagine": "nume.png" (fereastra de inspectare).
+Pozele se micsoreaza singure sa incapa, cu proportiile pastrate.
