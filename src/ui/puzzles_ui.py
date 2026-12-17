@@ -438,3 +438,20 @@ class ReindeerPuzzle(PuzzleScreen):
             surface.blit(txt, txt.get_rect(center=(r.centerx, r.centery - 8)))
             num = self.font_small.render(str(i + 1), True, DIM)
             surface.blit(num, num.get_rect(center=(r.centerx, r.centery + 14)))
+
+
+def build_puzzle(puzzle_id: str, state: GameState, screen_size: tuple[int, int], on_solved=None) -> PuzzleScreen | None:
+    data = load_puzzles()
+    if puzzle_id == "cutie_electrica":
+        c = data["cutie_electrica"]
+        return CodeLockPuzzle(screen_size, c["cod"], on_solved, c.get("imagine"))
+    if puzzle_id == "radio":
+        c = data["radio"]
+        return RadioPuzzle(screen_size, state, c["frecvente"], on_solved, c.get("imagine"))
+    if puzzle_id == "biblioteca":
+        c = data["carti"]
+        return BookshelfPuzzle(screen_size, state, c["carti"], c["corecte"], on_solved, c.get("imagine"))
+    if puzzle_id == "panou_reni":
+        c = data["reni"]
+        return ReindeerPuzzle(screen_size, state, c["aranjare"], on_solved, c.get("imagine"))
+    return None
