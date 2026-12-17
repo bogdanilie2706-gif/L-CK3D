@@ -157,6 +157,12 @@ class Level:
                 print(f"[level] {where} nu are vizibil_daca, se vede tot timpul")
             self._add_sorted_tiles(layer, self._conditie(cond, where), baze)
 
+    def _acelasi_obiect(self, layer, x, y):
+        # tile ul de dedesubt e din acelasi obiect doar daca e tot sub el si in tileset
+        # altfel un cadou pus langa brad ar fi luat ca parte din brad
+        sus, jos = (self.tmx.tiledgidmap[layer.data[r][x]] for r in (y, y + 1))
+        return jos == sus + self.tmx.get_tileset_from_gid(layer.data[y][x]).columns
+
     def _add_sorted_tiles(self, layer, cond, sub):
         # sub sunt obiectele de dedesubt, ca poza de pe birou sa fie desenata peste birou
         tw, th = self.tmx.tilewidth, self.tmx.tileheight
@@ -164,7 +170,7 @@ class Level:
         baze = {}
         for x, y, image in layer.tiles():
             jos = y
-            while (x, jos + 1) in ocupat:
+            while (x, jos + 1) in ocupat and self._acelasi_obiect(layer, x, jos):
                 jos += 1
             jos = max(jos, sub.get((x, y), jos))
             baze[(x, y)] = jos
