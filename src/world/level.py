@@ -9,6 +9,7 @@ from world.mechanics import HiddenZone
 BELOW_LAYERS = ("Podea", "Pereti", "Decor")
 SORTED_LAYER = "Obiecte" # se deseneaza impreuna cu playerul, sortat pe y
 ABOVE_LAYERS = ("Deasupra",)
+STATE_PREFIX = "Stare_" # layere care apar sau dispar dupa vizibil_daca, ex Stare_biblioteca
 KNOWN_TYPES = {"inspect", "pickup", "door", "puzzle"}
 
 EMPTY_FLOOR_TILES = (40, 25)
@@ -22,7 +23,7 @@ class Level:
         self.colliders = [] # (rect, vizibil_daca sau None)
         self.interactables_data = []
         self.spawns = {}
-        self.object_tiles = [] # (imagine, pozitie, y dupa care sortam)
+        self.object_tiles = [] # (imagine, pozitie, y dupa care sortam, vizibil_daca sau None)
         self.hidden_zones = [] # camere care nu se vad pana nu se deschide usa
 
         path = MAPS_DIR / f"{map_name}.tmx"
@@ -140,16 +141,33 @@ class Level:
     def _load_object_tiles(self):
         # tile urile din Obiecte se sorteaza dupa baza obiectului din care fac parte
         # adica dupa ultimul tile de sub ele pe aceeasi coloana, ca un brad sa fie sortat tot dupa trunchi
+        baze = {} # pe ce rand se termina obiectul din fiecare casuta
         layer = self._layer(SORTED_LAYER)
-        if layer is None or not isinstance(layer, pytmx.TiledTileLayer):
-            return
+        if isinstance(layer, pytmx.TiledTileLayer):
+            baze = self._add_sorted_tiles(layer, None, {})
+
+        for layer in self.tmx.layers:
+            if not isinstance(layer, pytmx.TiledTileLayer) or not layer.name.startswith(STATE_PREFIX):
+                continue
+            where = f"{self.name}: layerul '{layer.name}'"
+            cond = layer.properties.get("vizibil_daca")
+            if not cond:
+                print(f"[level] {where} nu are vizibil_daca, se vede tot timpul")
+            self._add_sorted_tiles(layer, self._conditie(cond, where), baze)
+
+    def _add_sorted_tiles(self, layer, cond, sub):
+        # sub sunt obiectele de dedesubt, ca poza de pe birou sa fie desenata peste birou
         tw, th = self.tmx.tilewidth, self.tmx.tileheight
         ocupat = {(x, y) for x, y, _ in layer.tiles()}
+        baze = {}
         for x, y, image in layer.tiles():
             jos = y
             while (x, jos + 1) in ocupat:
                 jos += 1
-            self.object_tiles.append((image, (x * tw, y * th), (jos + 1) * th))
+            jos = max(jos, sub.get((x, y), jos))
+            baze[(x, y)] = jos
+            self.object_tiles.append((image, (x * tw, y * th), (jos + 1) * th, cond))
+        return baze
 
     def _layer(self, name, optional=False):
         try:
@@ -241,7 +259,8 @@ class Level:
 
     def draw_sorted(self, surface, offset, state, player):
         # tot ce poate fi in fata sau in spatele playerului, desenat de sus in jos
-        de_desenat = [(y, "tile", (img, pos)) for img, pos, y in self.object_tiles]
+        de_desenat = [(y, "tile", (img, pos)) for img, pos, y, cond in self.object_tiles
+                      if cond is None or state.check(cond)]
         de_desenat += [(o.rect.bottom, "obiect", o) for o in self.interactables if o.visible(state)]
         de_desenat.append((player.rect.bottom, "player", player))
         de_desenat.sort(key=lambda d: d[0])
