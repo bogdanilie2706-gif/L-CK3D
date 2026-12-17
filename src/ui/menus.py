@@ -8,8 +8,13 @@ import pygame
 
 import settings as cfg
 from settings import *
+from logic.content import dialog_entry, dialog_pages
 from logic.game_state import GameState
+from logic.items import load_items
+from ui.dialog import DialogBox
 from ui.hud import Hotbar
+from ui.overlay import InspectOverlay
+from ui.puzzles_ui import build_puzzle
 from ui.widgets import Button, ImageButton, LegacyImageButton, Panel, draw_text_wrapped, load_ui_font
 
 BACKGROUND_FILE = "background.png"
@@ -444,12 +449,14 @@ class MenuManager:
 
 
 class UI:
+    """Interfata din timpul jocului: hotbar, inspectare, dialog si puzzle-uri (contractul 5.2)."""
 
     def __init__(
         self,
         state: GameState,
         callbacks: dict[str, Callable[[], None]] | None = None,
         screen_size: tuple[int, int] | None = None,
+        start_screen: str | None = None,
     ) -> None:
         if screen_size is None:
             surf = pygame.display.get_surface()
@@ -461,44 +468,113 @@ class UI:
                 screen_size = (800, 600)
 
         self.state = state
+        self.callbacks = callbacks
+        self.screen_size = screen_size
         self.menus = MenuManager(screen_size, callbacks=callbacks)
-        self.hud = Hotbar(screen_size, state.inventory)
+        # in timpul jocului meniul principal e facut de Interfata, deci pornim fara niciun ecran de meniu
+        self.menus.show_screen(start_screen)
+        self._build_play_widgets(screen_size)
+
+    def _build_play_widgets(self, screen_size: tuple[int, int]) -> None:
+        self.hud = Hotbar(screen_size, self.state.inventory)
+        self.overlay = InspectOverlay(screen_size)
+        # dialogul sta deasupra hotbar-ului, nu peste el
+        self.dialog = DialogBox(screen_size, bottom_margin=self.hud.panel_rect.height + 28)
+        self.puzzle = None
+
+    def resize(self, screen_size: tuple[int, int]) -> None:
+        """La schimbarea ferestrei refacem widgeturile (se inchide ce era deschis)."""
+        self.screen_size = screen_size
+        self._build_play_widgets(screen_size)
 
     def show_screen(self, screen_name: str | None) -> None:
         self.menus.show_screen(screen_name)
 
     def is_blocking(self) -> bool:
-        return self.menus.active_screen is not None
+        return (
+            self.menus.active_screen is not None
+            or self.overlay.active
+            or self.dialog.active
+            or (self.puzzle is not None and self.puzzle.active)
+            or self.hud.is_blocking()
+        )
 
     def handle_event(self, event: pygame.event.Event) -> bool:
         if self.menus.active_screen is not None:
             return self.menus.handle_event(event)
+        if self.puzzle is not None and self.puzzle.active:
+            return self.puzzle.handle_event(event)
+        if self.dialog.active:
+            return self.dialog.handle_event(event)
+        if self.overlay.active:
+            return self.overlay.handle_event(event)
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_i and not self.hud.combine_mode:
+            self.inspect_selected()
+            return True
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+            for i, rect in enumerate(self.hud.slot_rects):
+                if rect.collidepoint(event.pos):
+                    self.state.inventory.select(i)
+                    self.inspect_selected()
+                    return True
         return self.hud.handle_event(event)
 
     def update(self, dt: float = 1.0 / 60.0) -> None:
         self.menus.update(dt)
         if self.menus.active_screen is None:
             self.hud.update(dt)
+        self.overlay.update(dt)
+        self.dialog.update(dt)
+        if self.puzzle is not None:
+            self.puzzle.update(dt)
+            if not self.puzzle.active:
+                self.puzzle = None
 
     def draw(self, surface: pygame.Surface) -> None:
         if self.menus.active_screen is not None:
             self.menus.draw(surface)
             return
         self.hud.draw(surface)
+        self.dialog.draw(surface)
+        self.overlay.draw(surface)
+        if self.puzzle is not None:
+            self.puzzle.draw(surface)
 
-    # Stub-uri conform contractului 5.2 (se completeaza in G1.4, G2.1, G2.2, G3.1)
+    # Contractul 5.2
     def open_inspect(self, obj_data: dict, on_take=None, on_use=None) -> None:
-        print("[STUB UI] open_inspect:", obj_data.get("id"))
+        """Fereastra de inspectare. Textul vine din dialog.json (cheia 'text' sau 'id') sau din 'descriere'."""
+        data = dict(obj_data)
+        if not data.get("text") and dialog_entry(data.get("id")):
+            data["text"] = data["id"]
+        selected = self.state.inventory.selected() if on_use is not None else None
+        self.overlay.open_inspect(data, on_take=on_take, on_use=on_use, selected_item_id=selected)
 
     def show_dialog(self, text_key: str, on_close=None) -> None:
-        print("[STUB UI] show_dialog:", text_key)
-        if on_close:
-            on_close()
+        """Dialog cu pagini. text_key e o cheie din dialog.json sau chiar textul de afisat."""
+        titlu, pagini = dialog_pages(text_key)
+        self.dialog.open(pagini, on_close=on_close, title=titlu)
 
     def open_puzzle(self, puzzle_id: str, on_solved=None) -> None:
-        print("[STUB UI] open_puzzle:", puzzle_id)
-        if on_solved:
-            on_solved()
+        puzzle = build_puzzle(puzzle_id, self.state, self.screen_size, on_solved)
+        if puzzle is None:
+            print("[UI] puzzle necunoscut:", puzzle_id)
+            self.show_dialog("Nu pot face nimic aici.")
+            return
+        self.puzzle = puzzle
 
     def toast(self, text: str) -> None:
-        print("[STUB UI] toast:", text)
+        self.hud.toast(text)
+
+    def inspect_selected(self) -> None:
+        """Tasta I / click dreapta: inspecteaza itemul selectat din inventar."""
+        item_id = self.state.inventory.selected()
+        if not item_id:
+            self.toast("Slotul e gol.")
+            return
+        item = load_items().get(item_id)
+        self.state.inspect_item(item_id)
+        self.open_inspect({
+            "id": item_id,
+            "titlu": item.nume if item else item_id,
+            "descriere": item.descriere if item else "",
+        })
