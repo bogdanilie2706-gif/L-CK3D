@@ -266,3 +266,175 @@ class RadioPuzzle(PuzzleScreen):
             surface.blit(note, note.get_rect(midtop=(self.body.centerx, base + 12)))
             area = pygame.Rect(self.body.left + 40, base + 34, self.body.width - 80, 70)
             draw_text_wrapped(surface, f["text_fara_audio"], self.font_small, area, color=(190, 184, 170), line_spacing=3, align="center")
+
+
+class BookshelfPuzzle(PuzzleScreen):
+    """Punctul 7: dulapul cu carti. Hintul din semineu da initialele autorilor, jucatorul trage in afara cele 3 carti potrivite."""
+
+    title = "Dulapul cu cărți"
+    size = (640, 510)
+    COLS = 8
+    BOOK_W, BOOK_H, GAP, ROW_GAP = 56, 140, 10, 40
+
+    def __init__(self, screen_size, state: GameState, carti: list[dict], corecte: list[str], on_solved=None, imagine=None) -> None:
+        super().__init__(screen_size, on_solved, imagine)
+        self.state = state
+        self.carti = carti
+        self.corecte = corecte
+        self.pulled: list[str] = list(state.room_data.get("dulap_carti", {}).get("carti_trase", []))
+        self.cursor = 0
+        cols = min(self.COLS, len(carti)) or 1
+        x0 = self.body.centerx - (cols * self.BOOK_W + (cols - 1) * self.GAP) // 2
+        self.rects = []
+        for i in range(len(carti)):
+            row, col = divmod(i, cols)
+            self.rects.append(pygame.Rect(x0 + col * (self.BOOK_W + self.GAP), self.rect.top + 64 + row * (self.BOOK_H + self.ROW_GAP),
+                                          self.BOOK_W, self.BOOK_H))
+        self.spines = [self._spine(c["titlu"], self.BOOK_H - 14, self.BOOK_W - 8) for c in carti]
+
+    @staticmethod
+    def _wrap(titlu: str, font: pygame.font.Font, length: int) -> list[str]:
+        lines, cur = [], ""
+        for word in titlu.split():
+            test = f"{cur} {word}".strip()
+            if cur and font.size(test)[0] > length:
+                lines.append(cur)
+                cur = word
+            else:
+                cur = test
+        return lines + [cur]
+
+    def _spine(self, titlu: str, length: int, thickness: int) -> pygame.Surface:
+        # cel mai mare font la care titlul incape pe cotor, pe una pana la trei linii
+        for size in (14, 13, 12, 11, 10, 9, 8):
+            font = load_ui_font(size, bold=True)
+            lines = self._wrap(titlu, font, length)
+            if len(lines) * font.get_linesize() <= thickness:
+                break
+        lh = font.get_linesize()
+        surf = pygame.Surface((length, lh * len(lines)), pygame.SRCALPHA)
+        for i, line in enumerate(lines):
+            txt = font.render(line, True, (250, 244, 230))
+            surf.blit(txt, txt.get_rect(midtop=(length // 2, i * lh)))
+        return pygame.transform.rotate(surf, 90)
+
+    def toggle(self, i: int) -> None:
+        cid = self.carti[i]["id"]
+        if cid in self.pulled:
+            self.pulled.remove(cid)
+        else:
+            self.pulled.append(cid)
+        self.state.room_data.setdefault("dulap_carti", {})["carti_trase"] = list(self.pulled)
+        if self.state.verify_books_selection(list(self.pulled), list(self.corecte)):
+            self.say("Dulapul se mișcă...", GREEN)
+            self.solve()
+
+    def on_event(self, event) -> None:
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            for i, r in enumerate(self.rects):
+                if r.collidepoint(event.pos):
+                    self.cursor = i
+                    self.toggle(i)
+                    break
+        elif event.type == pygame.KEYDOWN:
+            if event.key in (pygame.K_LEFT, pygame.K_a):
+                self.cursor = (self.cursor - 1) % len(self.carti)
+            elif event.key in (pygame.K_RIGHT, pygame.K_d):
+                self.cursor = (self.cursor + 1) % len(self.carti)
+            elif event.key in (pygame.K_UP, pygame.K_w):
+                self.cursor = (self.cursor - self.COLS) % len(self.carti)
+            elif event.key in (pygame.K_DOWN, pygame.K_s):
+                self.cursor = (self.cursor + self.COLS) % len(self.carti)
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+                self.toggle(self.cursor)
+
+    def hint(self) -> str:
+        return "Click pe o carte o trage afară · săgeți + Enter · E sau ESC - închide"
+
+    def draw_body(self, surface) -> None:
+        hover = next((i for i, r in enumerate(self.rects) if r.collidepoint(self.mouse)), None)
+        for row_top in sorted({r.top for r in self.rects}):
+            shelf = pygame.Rect(self.body.left + 24, row_top + self.BOOK_H + 4, self.body.width - 48, 9)
+            pygame.draw.rect(surface, (110, 78, 50), shelf, border_radius=3)
+        for i, (c, r) in enumerate(zip(self.carti, self.rects)):
+            rr = r.move(0, 20) if c["id"] in self.pulled else r
+            pygame.draw.rect(surface, tuple(max(0, v - 60) for v in c["culoare"]), rr.move(3, 3), border_radius=3)
+            pygame.draw.rect(surface, tuple(c["culoare"]), rr, border_radius=3)
+            pygame.draw.rect(surface, GOLD if i in (hover, self.cursor) else (20, 16, 14), rr, 2, border_radius=3)
+            sp = self.spines[i]
+            surface.blit(sp, sp.get_rect(center=rr.center))
+        c = self.carti[hover if hover is not None else self.cursor]
+        cap = self.font.render(f"{c['titlu']} — {c.get('autor', '')}", True, TEXT)
+        surface.blit(cap, cap.get_rect(midtop=(self.body.centerx, self.rect.bottom - 74)))
+
+
+class ReindeerPuzzle(PuzzleScreen):
+    """Punctul 8: 8 butoane, unul pentru fiecare ren. Trebuie apasate in ordinea corecta, la greseala se reseteaza."""
+
+    title = "Panoul renilor"
+    size = (560, 420)
+
+    def __init__(self, screen_size, state: GameState, nume: list[str], on_solved=None, imagine=None) -> None:
+        super().__init__(screen_size, on_solved, imagine)
+        self.state = state
+        self.nume = nume
+        self.flash = 0.0
+        self.buttons: list[pygame.Rect] = []
+        x0 = self.body.centerx - 3 * 133 // 2
+        for i in range(len(nume)):
+            col, row = i % 4, i // 4
+            self.buttons.append(pygame.Rect(0, 0, 100, 100))
+            self.buttons[-1].center = (x0 + col * 133, self.rect.top + 150 + row * 120)
+
+    def pressed(self) -> list[str]:
+        return self.state.room_data.get("reni_panou", {}).get("apasate", [])
+
+    def press(self, i: int) -> None:
+        faza_cutii = self.state.reindeer_lineup_changed()
+        rez = self.state.press_reindeer(self.nume[i])
+        if rez == "gresit":
+            self.flash = 0.5
+            self.say("Ordine greșită. Butoanele s-au resetat.", RED)
+        elif rez == "corect":
+            self.say("Ordinea e corectă!", GREEN)
+            self.solve("cutii" if faza_cutii else "camera")
+        else:
+            self.say("")
+
+    def on_event(self, event) -> None:
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            for i, r in enumerate(self.buttons):
+                if pygame.Vector2(r.center).distance_to(event.pos) <= r.width / 2:
+                    self.press(i)
+                    break
+        elif event.type == pygame.KEYDOWN and pygame.K_1 <= event.key <= pygame.K_8:
+            i = event.key - pygame.K_1
+            if i < len(self.nume):
+                self.press(i)
+
+    def update(self, dt=1 / 60) -> None:
+        super().update(dt)
+        self.flash = max(0.0, self.flash - dt)
+
+    def hint(self) -> str:
+        return "Apasă renii în ordine · tastele 1-8 · ESC - închide"
+
+    def draw_body(self, surface) -> None:
+        apasate = self.pressed()
+        total = len(self.nume)
+        for i in range(total):
+            c = pygame.Rect(0, 0, 14, 14)
+            c.center = (self.body.centerx - (total - 1) * 11 + i * 22, self.rect.top + 62)
+            pygame.draw.circle(surface, GREEN if i < len(apasate) else (60, 55, 66), c.center, 7)
+        for i, (n, r) in enumerate(zip(self.nume, self.buttons)):
+            lit = n in apasate
+            hover = pygame.Vector2(r.center).distance_to(self.mouse) <= r.width / 2
+            fill = RED if self.flash else (GREEN if lit else (70, 60, 84))
+            if hover and not lit and not self.flash:
+                fill = (95, 82, 112)
+            pygame.draw.circle(surface, fill, r.center, r.width // 2)
+            pygame.draw.circle(surface, (210, 175, 95), r.center, r.width // 2, 3)
+            txt = self.font_small.render(n, True, TEXT)
+            surface.blit(txt, txt.get_rect(center=(r.centerx, r.centery - 8)))
+            num = self.font_small.render(str(i + 1), True, DIM)
+            surface.blit(num, num.get_rect(center=(r.centerx, r.centery + 14)))
