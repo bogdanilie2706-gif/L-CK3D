@@ -774,7 +774,9 @@
   </object>
   <object id="38" name="semineu" x="736" y="384" width="64" height="64">
    <properties>
+    <property name="necesita" value="flag:cadou_carbuni_vazut"/>
     <property name="text" value="In cenusa e un bilet. Aici vine hintul cu cele 3 carti."/>
+    <property name="text_blocat" value="Cenușa e rece și nu văd nimic aici. Poate ar trebui să cercetez mai întâi cadourile."/>
     <property name="tip" value="inspect"/>
    </properties>
   </object>
@@ -818,12 +820,16 @@
   <object id="44" name="seif_naughty" x="864" y="960" width="32" height="32">
    <properties>
     <property name="item" value="lista_naughty"/>
+    <property name="necesita" value="flag:cutii_12_deschise"/>
+    <property name="text_blocat" value="Seiful e încuiat."/>
     <property name="tip" value="pickup"/>
    </properties>
   </object>
   <object id="45" name="seif_nice" x="928" y="960" width="32" height="32">
    <properties>
     <property name="item" value="lista_nice"/>
+    <property name="necesita" value="flag:cutii_12_deschise"/>
+    <property name="text_blocat" value="Seiful e încuiat."/>
     <property name="tip" value="pickup"/>
    </properties>
   </object>
