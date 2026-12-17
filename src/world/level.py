@@ -6,9 +6,11 @@ from world.interactable import Interactable
 from world.mechanics import HiddenZone
 
 # layerele din tiled in ordinea in care se deseneaza
-BELOW_LAYERS = ("Podea", "Pereti", "Decor")
+BELOW_LAYERS = ("Podea", "Pereti", "Decor", "Urme")
+OPTIONAL_LAYERS = ("Urme",) # nu scriem nimic in consola daca lipsesc
 SORTED_LAYER = "Obiecte" # se deseneaza impreuna cu playerul, sortat pe y
 ABOVE_LAYERS = ("Deasupra",)
+COVER_PREFIX = "Acoperis" # ce se vede peste camerele ascunse pana se deschid, ex zapada
 STATE_PREFIX = "Stare_" # layere care apar sau dispar dupa vizibil_daca, ex Stare_biblioteca
 KNOWN_TYPES = {"inspect", "pickup", "door", "puzzle"}
 
@@ -131,7 +133,7 @@ class Level:
             surf.fill((0, 0, 0))
         tw, th = self.tmx.tilewidth, self.tmx.tileheight
         for name in names:
-            layer = self._layer(name)
+            layer = self._layer(name, name in OPTIONAL_LAYERS)
             if layer is None or not isinstance(layer, pytmx.TiledTileLayer):
                 continue
             for x, y, image in layer.tiles():
@@ -215,12 +217,17 @@ class Level:
             self.spawns[obj.name] = (obj.x, obj.y)
 
         # layerul Ascunse nu e obligatoriu, il au doar hartile cu camere ascunse
-        for obj in self._objects("Ascunse", optional=True):
+        ascunse = self._objects("Ascunse", optional=True)
+        acoperis = None
+        if ascunse:
+            nume = [la.name for la in self.tmx.layers if la.name.startswith(COVER_PREFIX)]
+            acoperis = self._render_layers(nume, transparent=False)
+        for obj in ascunse:
             r = pygame.Rect(round(obj.x), round(obj.y), round(obj.width), round(obj.height))
             where = f"{self.name}: zona ascunsa de la ({obj.x:.0f}, {obj.y:.0f})"
             cond = self._conditie(obj.properties.get("ascuns_daca"), where)
             if cond:
-                self.hidden_zones.append(HiddenZone(r, cond))
+                self.hidden_zones.append(HiddenZone(r, cond, acoperis=acoperis))
             else:
                 print(f"[level] {where} nu are ascuns_daca")
 

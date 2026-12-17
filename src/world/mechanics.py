@@ -2,13 +2,16 @@ import pygame
 
 
 class HiddenZone:
-    # o camera acoperita cu negru cat timp e adevarata conditia, dupa dispare treptat
-    def __init__(self, rect, conditie, timp=0.6):
+    # o camera acoperita cat timp e adevarata conditia, dupa dispare treptat
+    # acoperis e imaginea intregii harti cu ce se vede in locul camerei, fara ea e negru
+    def __init__(self, rect, conditie, timp=0.6, acoperis=None):
         self.rect = rect
         self.conditie = conditie
         self.viteza = 255 / timp
         self.alpha = None # il aflam la primul update, ca sa nu se vada animatia cand intri in harta
         self.surf = pygame.Surface(rect.size)
+        if acoperis:
+            self.surf.blit(acoperis, (0, 0), rect)
 
     def update(self, dt, state):
         tinta = 255 if state.check(self.conditie) else 0
