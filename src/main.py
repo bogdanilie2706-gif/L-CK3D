@@ -49,6 +49,7 @@ class Game:
         self.hint_font = pygame.font.SysFont("arial", 10, bold=True)
 
         self.darkness = Darkness()
+        self.world_time = 0 # secunde de joc, pt animatiile mici
 
         self.ui = Interfata()
         self.pause_overlay = self._make_pause_overlay()
@@ -167,6 +168,7 @@ class Game:
     def update(self, dt):
         self.ui.update()                 # animatii meniu, hover, cursor
         if self.mode == Mode.PLAY:      # playerul se misca doar in joc
+            self.world_time += dt
             if not self.message:
                 self.player.update(dt, self.level.active_colliders(self.state))
             self.level.update(dt, self.state)
@@ -215,7 +217,8 @@ class Game:
             return
         litera = self.hint_font.render("E", True, (40, 30, 20))
         box = litera.get_rect().inflate(6, 2)
-        box.midbottom = (obiect.rect.centerx - offset[0], obiect.rect.top - offset[1] - 3)
+        salt = round(math.sin(self.world_time * 4) * 2) # urca si coboara putin
+        box.midbottom = (obiect.rect.centerx - offset[0], obiect.rect.top - offset[1] - 5 + salt)
         pygame.draw.rect(self.world_surf, (245, 235, 210), box, border_radius=3)
         self.world_surf.blit(litera, litera.get_rect(center=box.center))
 
