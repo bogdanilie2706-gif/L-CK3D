@@ -1,4 +1,24 @@
+import math
 import pygame
+
+SPARKLE_EVERY = 2.5 # la cate secunde sclipeste un obiect
+SPARKLE_TIME = 0.6 # cat tine o sclipire
+
+
+def draw_sparkle(surface, pozitie, offset, timp):
+    # o stea mica in 4 colturi care creste si dispare
+    # pornim de la pozitie ca sa nu sclipeasca toate obiectele deodata
+    t = (timp + pozitie[0] * 0.37 + pozitie[1] * 0.11) % SPARKLE_EVERY
+    if t > SPARKLE_TIME:
+        return
+    marime = round(5 * math.sin(math.pi * t / SPARKLE_TIME))
+    if marime < 1:
+        return
+    x, y = pozitie[0] - offset[0], pozitie[1] - offset[1]
+    culoare = (255, 245, 190)
+    pygame.draw.line(surface, culoare, (x - marime, y), (x + marime, y))
+    pygame.draw.line(surface, culoare, (x, y - marime), (x, y + marime))
+    pygame.draw.rect(surface, (255, 255, 255), (x - 1, y - 1, 3, 3))
 
 
 class HiddenZone:

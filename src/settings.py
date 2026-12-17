@@ -17,6 +17,9 @@ ZOOM_MAX = 4.0
 ZOOM_STEP = 1.1
 CAMERA_SMOOTH = 8 # cat de repede vine camera dupa player
 
+# animatii mici
+SPARKLES = True # sclipirile de pe obiectele neluate
+
 # harta
 TILE_SIZE = 32
 START_SPAWN = "spawn_start"

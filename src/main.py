@@ -195,6 +195,8 @@ class Game:
         self.world_surf.fill((10, 10, 14))
         self.level.draw_below(self.world_surf, offset)
         self.level.draw_sorted(self.world_surf, offset, self.state, self.player)
+        if SPARKLES:
+            self.level.draw_sparkles(self.world_surf, offset, self.state, self.world_time)
         self.level.draw_above(self.world_surf, offset)
         self.level.draw_hidden(self.world_surf, offset)
         if self.level.is_dark(self.state):

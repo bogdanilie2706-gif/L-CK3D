@@ -3,7 +3,7 @@ import pytmx
 from settings import *
 from logic.game_state import GameState
 from world.interactable import Interactable
-from world.mechanics import HiddenZone
+from world.mechanics import HiddenZone, draw_sparkle
 
 # layerele din tiled in ordinea in care se deseneaza
 BELOW_LAYERS = ("Podea", "Pereti", "Decor", "Urme")
@@ -282,6 +282,13 @@ class Level:
 
     def draw_above(self, surface, offset):
         surface.blit(self.above, (-offset[0], -offset[1]))
+
+    def draw_sparkles(self, surface, offset, state, timp):
+        # sclipesc doar obiectele pe care le poti lua si nu le ai luat inca
+        for o in self.interactables:
+            if o.tip == "pickup" and o.visible(state):
+                # sclipirea depinde de locul din harta, altfel s ar schimba cand se misca camera
+                draw_sparkle(surface, o.rect.center, offset, timp)
 
     def update(self, dt, state):
         for z in self.hidden_zones:
