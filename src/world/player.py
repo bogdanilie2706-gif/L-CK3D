@@ -32,7 +32,7 @@ class Player:
         # hitbox doar la picioare ca sa poata trece prin spatele mobilei
         self.hitbox = pygame.FRect(0, 0, *PLAYER_HITBOX)
         if spawn is None:
-            spawn = (width // 2, height // 2 + self.player_frame_height // 2)
+            spawn = (width // 2, height // 2 + PLAYER_HEIGHT // 2)
         self.place(spawn)
 
     @property
@@ -58,6 +58,10 @@ class Player:
 
                 # decupam bucata din sheet si o lipim pe suprafata goala
                 cadru.blit(self.sheet, (0, 0), (x, y, self.player_frame_width, self.player_frame_height))
+
+                # il micsoram la inaltimea din settings si pastram proportiile
+                latime = round(self.player_frame_width * PLAYER_HEIGHT / self.player_frame_height)
+                cadru = pygame.transform.smoothscale(cadru, (latime, PLAYER_HEIGHT))
 
                 self.animations[directie].append(cadru)
 

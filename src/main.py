@@ -8,6 +8,7 @@ from logic.game_state import GameState
 from ui.menus import Interfata
 from world.camera import Camera
 from world.level import Level
+from world.mechanics import Darkness
 from world.player import Player
 
 
@@ -46,6 +47,9 @@ class Game:
         self.message = None
         self.message_font = pygame.font.SysFont("arial", 20)
         self.hint_font = pygame.font.SysFont("arial", 10, bold=True)
+
+        self.darkness = Darkness()
+        self.world_time = 0 # secunde de joc, pt animatiile mici
 
         self.ui = Interfata()
         self.pause_overlay = self._make_pause_overlay()
@@ -164,8 +168,10 @@ class Game:
     def update(self, dt):
         self.ui.update()                 # animatii meniu, hover, cursor
         if self.mode == Mode.PLAY:      # playerul se misca doar in joc
+            self.world_time += dt
             if not self.message:
                 self.player.update(dt, self.level.active_colliders(self.state))
+            self.level.update(dt, self.state)
             self.camera.update(dt, self.player.rect.center, self.level.rect, self.screen.get_size())
 
     def draw(self):
@@ -188,9 +194,14 @@ class Game:
         offset = self.camera.offset((sw, sh))
         self.world_surf.fill((10, 10, 14))
         self.level.draw_below(self.world_surf, offset)
-        self.level.draw_objects(self.world_surf, offset, self.state)
-        self.player.draw(self.world_surf, offset)
+        self.level.draw_sorted(self.world_surf, offset, self.state, self.player)
+        if SPARKLES:
+            self.level.draw_sparkles(self.world_surf, offset, self.state, self.world_time)
         self.level.draw_above(self.world_surf, offset)
+        self.level.draw_hidden(self.world_surf, offset)
+        if self.level.is_dark(self.state):
+            centru = (self.player.rect.centerx - offset[0], self.player.rect.centery - offset[1])
+            self.darkness.draw(self.world_surf, centru)
         if not self.message:
             self._draw_hint(offset)
         if self.debug:
@@ -208,7 +219,8 @@ class Game:
             return
         litera = self.hint_font.render("E", True, (40, 30, 20))
         box = litera.get_rect().inflate(6, 2)
-        box.midbottom = (obiect.rect.centerx - offset[0], obiect.rect.top - offset[1] - 3)
+        salt = round(math.sin(self.world_time * 4) * 2) # urca si coboara putin
+        box.midbottom = (obiect.rect.centerx - offset[0], obiect.rect.top - offset[1] - 5 + salt)
         pygame.draw.rect(self.world_surf, (245, 235, 210), box, border_radius=3)
         self.world_surf.blit(litera, litera.get_rect(center=box.center))
 
