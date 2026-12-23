@@ -27,12 +27,12 @@
     "titlu": "Radioul",
     "frecvente": [
       {"id": "standard", "frecventa": "88.5", "text_fara_audio": "Doar statică. Din când în când se aude un clinchet slab de zurgălăi."},
-      {"id": "colind_clopotei", "frecventa": "91.3", "audio": "colinde/colind_1.ogg", "text_fara_audio": "„Dashing through the snow, in a one-horse open sleigh...”"},
-      {"id": "colind_noapte", "frecventa": "94.7", "audio": "colinde/colind_2.ogg", "text_fara_audio": "„Silent night, holy night, all is calm, all is bright...”"},
-      {"id": "colind_brad", "frecventa": "98.2", "audio": "colinde/colind_3.ogg", "text_fara_audio": "„O, brad frumos, o, brad frumos, ce mândru ești...”"},
-      {"id": "colind_reni", "frecventa": "101.2", "audio": "colinde/colind_reni.ogg", "text_fara_audio": "„Now, Dasher! now, Dancer! now, Prancer and Vixen!\nOn, Comet! on, Cupid! on, Donder and Blitzen!”"},
-      {"id": "colind_sanie", "frecventa": "104.6", "audio": "colinde/colind_4.ogg", "text_fara_audio": "„Deck the halls with boughs of holly, fa la la la la, la la la la...”"},
-      {"id": "colind_urare", "frecventa": "107.9", "audio": "colinde/colind_5.ogg", "text_fara_audio": "„We wish you a merry Christmas and a happy new year...”"}
+      {"id": "colind_clopotei", "frecventa": "91.3", "audio": "colinde/colind_1.mp3", "text_fara_audio": "„Dashing through the snow”"},
+      {"id": "colind_noapte", "frecventa": "94.7", "audio": "colinde/colind_2.mp3", "text_fara_audio": "„Silent night”"},
+      {"id": "colind_brad", "frecventa": "98.2", "audio": "colinde/colind_3.mp3", "text_fara_audio": "„O, brad frumos”"},
+      {"id": "colind_reni", "frecventa": "101.2", "audio": "colinde/colind_reni.mp3", "text_fara_audio": "„Rudolph the Red-Nosed Reindeer”"},
+      {"id": "colind_sanie", "frecventa": "104.6", "audio": "colinde/colind_4.mp3", "text_fara_audio": "„Deck the halls”"},
+      {"id": "colind_urare", "frecventa": "107.9", "audio": "colinde/colind_5.mp3", "text_fara_audio": "„We wish you a merry Christmas”"}
     ]
   }
 }

@@ -66,6 +66,19 @@ class RadioAudio:
         self.playing = name
         return True
 
+    def ensure(self, name: str | None) -> bool:
+        """Ca play(), dar daca acelasi colind canta deja nu-l reporneste (la redeschiderea panoului)."""
+        if name and name == self.playing and mixer_ready() and pygame.mixer.music.get_busy():
+            return True
+        return self.play(name)
+
+    def pause(self) -> None:
+        if self.playing and mixer_ready():
+            pygame.mixer.music.pause()
+
+    def resume(self) -> None:
+        if self.playing and mixer_ready():
+            pygame.mixer.music.unpause()
     def stop(self) -> None:
         self.playing = None
         try:

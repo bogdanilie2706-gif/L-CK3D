@@ -211,6 +211,7 @@ class RadioPuzzle(PuzzleScreen):
         self.index = next((i for i, f in enumerate(frecvente) if f["id"] == curent), 0)
         self.left = pygame.Rect(self.body.left + 24, self.rect.top + 70, 50, 50)
         self.right = pygame.Rect(self.body.right - 74, self.rect.top + 70, 50, 50)
+        self.state.set_flag("radio_pornit")
         self._apply(burst=False)
 
     def _apply(self, burst: bool = True) -> None:
@@ -220,12 +221,8 @@ class RadioPuzzle(PuzzleScreen):
             self.state.set_flag("colind_reni_auzit")
         if burst:
             self.audio.static_burst()
-        self.sound_ok = self.audio.play(f.get("audio"))
-
-    def close(self) -> None:
-        self.audio.stop()
-        super().close()
-
+        self.sound_ok = self.audio.ensure(f.get("audio"))
+    
     def step(self, d: int) -> None:
         self.index = (self.index + d) % len(self.frecvente)
         self._apply()
@@ -440,14 +437,14 @@ class ReindeerPuzzle(PuzzleScreen):
             surface.blit(num, num.get_rect(center=(r.centerx, r.centery + 14)))
 
 
-def build_puzzle(puzzle_id: str, state: GameState, screen_size: tuple[int, int], on_solved=None) -> PuzzleScreen | None:
+def build_puzzle(puzzle_id, state, screen_size, on_solved=None, radio_audio: RadioAudio | None = None):
     data = load_puzzles()
     if puzzle_id == "cutie_electrica":
         c = data["cutie_electrica"]
         return CodeLockPuzzle(screen_size, c["cod"], on_solved, c.get("imagine"))
     if puzzle_id == "radio":
         c = data["radio"]
-        return RadioPuzzle(screen_size, state, c["frecvente"], on_solved, c.get("imagine"))
+        return RadioPuzzle(screen_size, state, c["frecvente"], on_solved, c.get("imagine"), audio=radio_audio)    
     if puzzle_id == "biblioteca":
         c = data["carti"]
         return BookshelfPuzzle(screen_size, state, c["carti"], c["corecte"], on_solved, c.get("imagine"))

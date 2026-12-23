@@ -10,6 +10,7 @@
   },
   "semineu": {
     "titlu": "Semineul",
+    "imagine": "semineu.jpeg",
     "pagini": [
       "Cenușa e încă caldă. Printre tăciuni a rămas o jumătate de bilet, ars pe margini.",
       "Se mai citesc doar niște inițiale, scrise apăsat:\n\nC.D.   ·   E.T.A.H.   ·   H.C.A.",
@@ -18,29 +19,34 @@
   },
   "calendar_mos": {
     "titlu": "Calendarul Moșului",
+    "imagine": "calendar.jpeg",
     "pagini": [
       "1 dec - Încep scrisorile\n6 dec - Sfântul Nicolae: cizmele\n15 dec - Inspecția atelierului\n20 dec - Încarc sania\n23 dec - Ultima probă de zbor\n24 dec - Out dancing"
     ]
   },
   "poza_mos_craciunita": {
     "titlu": "Poza cu Moșul",
+    "imagine": "poza.jpeg",
     "pagini": [
       "Moșul și Crăciunița, zâmbind la aparat. Pe umărul ei se sprijină o mână, dar persoana a fost tăiată din poză, cu foarfeca, destul de nervos."
     ]
   },
   "switcher_radio": {
+    "imagine": "switcher.jpeg",
     "titlu": "Switcher radio",
     "pagini": [
       "Un mic dispozitiv găsit în buzunarul Moșului. Schimbă frecvența unui radio. Pe fiecare post cântă un alt colind."
     ]
   },
   "lista_naughty": {
+    "imagine": "naughty.jpeg",
     "titlu": "Lista Naughty",
     "pagini": [
       "Lista copiilor neascultători. Un nume a fost tăiat agresiv cu pixul, atât de apăsat că a rupt hârtia."
     ]
   },
   "lista_nice": {
+    "imagine": "nice.jpeg",
     "titlu": "Lista Nice",
     "pagini": [
       "Lista copiilor cuminți. Un nume e scris de o mână tremurată, cu alt scris decât restul listei: „Jingle the Elf”."
@@ -56,6 +62,7 @@
   },
   "cadou_carbuni": {
     "titlu": "Cadoul desfăcut",
+    "imagine": "cadou.jpeg",
     "pagini": [
       "Cutia a fost desfăcută de cineva. Eticheta e ruptă, iar înăuntru au rămas doar bucăți de cărbune.",
       "Urme negre de funingine duc de la cutie spre semineu."

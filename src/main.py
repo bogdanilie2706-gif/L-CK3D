@@ -84,6 +84,7 @@ class Game:
     def new_game(self):
         # la fiecare joc nou pornim cu flaguri si inventar goale
         self.state = GameState()
+        self._stop_radio()
         self.play_ui = UI(self.state, screen_size=self.screen.get_size())
         self.load_level(self.state.current_room, START_SPAWN)
         self.mode = Mode.PLAY
@@ -92,6 +93,7 @@ class Game:
 
     def finish_game(self):
         # usa de la 13: detectivul a strigat numele, jocul se termina
+        self._stop_radio()
         self.mode = Mode.END
 
     def load_level(self, map_name, spawn_name):
@@ -101,7 +103,11 @@ class Game:
         self.player.place(self.level.spawn(spawn_name))
         self.camera.snap(self.player.rect.center, self.level.rect, self.screen.get_size())
 
+    def _stop_radio(self):
+        if self.play_ui:
+            self.play_ui.shutdown()
     def to_menu(self):
+        self._stop_radio()
         self.mode = Mode.MENU
         self.ui.menu_active = True
         self.ui.fade = 0.0
@@ -109,10 +115,12 @@ class Game:
     def pause(self):
         if self.mode == Mode.PLAY:
             self.mode = Mode.PAUSE
+            self.play_ui.pause_audio()
 
     def resume(self):
         if self.mode == Mode.PAUSE:
             self.mode = Mode.PLAY
+            self.play_ui.resume_audio()
 
     def quit(self):
         self.running = False

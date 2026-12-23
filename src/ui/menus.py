@@ -16,7 +16,7 @@ from ui.hud import Hotbar
 from ui.overlay import InspectOverlay
 from ui.puzzles_ui import build_puzzle
 from ui.widgets import Button, ImageButton, LegacyImageButton, Panel, draw_text_wrapped, load_ui_font
-
+from ui.audio import RadioAudio
 BACKGROUND_FILE = "background.png"
 BUTTON_FILES = {
     "start": "btn_start.png",
@@ -473,6 +473,8 @@ class UI:
         self.menus = MenuManager(screen_size, callbacks=callbacks)
         # in timpul jocului meniul principal e facut de Interfata, deci pornim fara niciun ecran de meniu
         self.menus.show_screen(start_screen)
+        self.radio_audio = RadioAudio()
+        self.sync_radio()
         self._build_play_widgets(screen_size)
 
     def _build_play_widgets(self, screen_size: tuple[int, int]) -> None:
@@ -487,6 +489,22 @@ class UI:
         self.screen_size = screen_size
         self._build_play_widgets(screen_size)
 
+    def sync_radio(self) -> None:
+        if not self.state.has_flag("radio_pornit"):
+            return
+        curent = self.state.room_data.get("radio", {}).get("frecventa")
+        for f in load_puzzles().get("radio", {}).get("frecvente", []):
+            if f["id"] == curent:
+                self.radio_audio.ensure(f.get("audio"))
+
+    def pause_audio(self) -> None:
+        self.radio_audio.pause()
+
+    def resume_audio(self) -> None:
+        self.radio_audio.resume()
+
+    def shutdown(self) -> None:
+        self.radio_audio.stop()
     def show_screen(self, screen_name: str | None) -> None:
         self.menus.show_screen(screen_name)
 
@@ -555,7 +573,7 @@ class UI:
         self.dialog.open(pagini, on_close=on_close, title=titlu)
 
     def open_puzzle(self, puzzle_id: str, on_solved=None) -> None:
-        puzzle = build_puzzle(puzzle_id, self.state, self.screen_size, on_solved)
+        puzzle = build_puzzle(puzzle_id, self.state, self.screen_size, on_solved, radio_audio=self.radio_audio)
         if puzzle is None:
             print("[UI] puzzle necunoscut:", puzzle_id)
             self.show_dialog("Nu pot face nimic aici.")

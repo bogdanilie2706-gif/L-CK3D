@@ -30,7 +30,7 @@ class Player:
         self.rect = self.image.get_rect()
 
         # hitbox doar la picioare ca sa poata trece prin spatele mobilei
-        self.hitbox = pygame.FRect(0, 0, *PLAYER_HITBOX)
+        self.hitbox = pygame.Rect(0, 0, *PLAYER_HITBOX)
         if spawn is None:
             spawn = (width // 2, height // 2 + PLAYER_HEIGHT // 2)
         self.place(spawn)
