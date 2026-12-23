@@ -32,6 +32,7 @@ def _get_images_dirs() -> list[Path]:
     dirs: list[Path] = []
     if hasattr(cfg, "UI_DIR"):
         ui_dir = Path(cfg.UI_DIR)
+        dirs.append(ui_dir / "images")
         dirs.append(ui_dir)
         dirs.append(ui_dir / "icons")
     if hasattr(cfg, "SPRITES_DIR"):

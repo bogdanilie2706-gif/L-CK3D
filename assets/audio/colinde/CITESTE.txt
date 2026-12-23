@@ -1,0 +1,6 @@
+Pune aici colindele pentru radio (.ogg, .mp3 sau .wav).
+Numele fisierelor se trec in data/puzzles.json, la "radio" -> "frecvente" -> "audio",
+de exemplu "audio": "colinde/colind_1.ogg" (calea e relativa la assets/audio).
+Pe fiecare frecventa incepe sa cante colindul ei. Colindul cu renii ("colind_reni") trebuie sa contina versurile cu ordinea renilor.
+Daca un fisier lipseste, frecventa ramane fara sunet (si se vede textul de rezerva din "text_fara_audio").
+Poti adauga frecvente noi direct in puzzles.json.

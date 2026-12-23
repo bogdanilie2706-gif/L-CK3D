@@ -1,0 +1,71 @@
+{
+  "intro": {
+    "titlu": "Ajunul Crăciunului",
+    "pagini": [
+      "Noaptea de Ajun. În cabana de la Polul Nord, Moș Crăciun a fost găsit fără suflare. Cineva a vrut să oprească Crăciunul.",
+      "Tu ești detectivul chemat în grabă. Curentul e tăiat, iar singura șansă să vezi ceva e cutia electrică de lângă ușă.",
+      "Pe cutie e un lacăt. Crăciunița ți-a șoptit cifrul înainte să plece: 1224. Ziua de care atârnă totul.",
+      "Cercetează cabana, găsește vinovatul și strigă-i numele. Apasă E ca să interacționezi, 1-8 ca să alegi un obiect, I ca să-l inspectezi și J pentru notițe."
+    ]
+  },
+  "semineu": {
+    "titlu": "Semineul",
+    "imagine": "semineu.jpeg",
+    "pagini": [
+      "Cenușa e încă caldă. Printre tăciuni a rămas o jumătate de bilet, ars pe margini.",
+      "Se mai citesc doar niște inițiale, scrise apăsat:\n\nC.D.   ·   E.T.A.H.   ·   H.C.A.",
+      "Dedesubt, abia vizibil: „Trei autori. Trei cărți. Ținute pe raft ca să nu le găsească oricine.”"
+    ]
+  },
+  "calendar_mos": {
+    "titlu": "Calendarul Moșului",
+    "imagine": "calendar.jpeg",
+    "pagini": [
+      "1 dec - Încep scrisorile\n6 dec - Sfântul Nicolae: cizmele\n15 dec - Inspecția atelierului\n20 dec - Încarc sania\n23 dec - Ultima probă de zbor\n24 dec - Out dancing"
+    ]
+  },
+  "poza_mos_craciunita": {
+    "titlu": "Poza cu Moșul",
+    "imagine": "poza.jpeg",
+    "pagini": [
+      "Moșul și Crăciunița, zâmbind la aparat. Pe umărul ei se sprijină o mână, dar persoana a fost tăiată din poză, cu foarfeca, destul de nervos."
+    ]
+  },
+  "switcher_radio": {
+    "imagine": "switcher.jpeg",
+    "titlu": "Switcher radio",
+    "pagini": [
+      "Un mic dispozitiv găsit în buzunarul Moșului. Schimbă frecvența unui radio. Pe fiecare post cântă un alt colind."
+    ]
+  },
+  "lista_naughty": {
+    "imagine": "naughty.jpeg",
+    "titlu": "Lista Naughty",
+    "pagini": [
+      "Lista copiilor neascultători. Un nume a fost tăiat agresiv cu pixul, atât de apăsat că a rupt hârtia."
+    ]
+  },
+  "lista_nice": {
+    "imagine": "nice.jpeg",
+    "titlu": "Lista Nice",
+    "pagini": [
+      "Lista copiilor cuminți. Un nume e scris de o mână tremurată, cu alt scris decât restul listei: „Jingle the Elf”."
+    ]
+  },
+  "final": {
+    "titlu": "Detectivul",
+    "pagini": [
+      "Detectivul deschide ușa și strigă în noaptea de Ajun numele vinovatului.",
+      "„Jingle the Elf!”",
+      "Elful care voia să ia locul Moșului și-a ținut prea mult ranchiuna ascunsă. Crăciunul e salvat."
+    ]
+  },
+  "cadou_carbuni": {
+    "titlu": "Cadoul desfăcut",
+    "imagine": "cadou.jpeg",
+    "pagini": [
+      "Cutia a fost desfăcută de cineva. Eticheta e ruptă, iar înăuntru au rămas doar bucăți de cărbune.",
+      "Urme negre de funingine duc de la cutie spre semineu."
+    ]
+  }
+}
