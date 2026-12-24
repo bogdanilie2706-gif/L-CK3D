@@ -40,9 +40,20 @@ def _puzzle_solved(obj: Interactable, state, ui, rezultat: str | None = None) ->
         ui.show_dialog("Dulapul cu cărți se mută în lături și lasă la vedere un pasaj spre o cameră ascunsă.")
     elif obj.id == "panou_reni":
         if rezultat == "cutii":
-            ui.show_dialog("Clic! Cutiile din camera Moșului s-au deschis.")
+            ui.show_dialog("Clic! Seifurile din camera Mosului s-au deschis.")
         else:
             ui.show_dialog("Se aude o ușă greoaie deschizându-se: camera cea mai sigură a Moșului e acum deschisă.")
+
+
+def _mesaj_reni(state) -> str | None:
+    # dupa prima ordine panoul mai are rost doar cu biletul si calendarul citite
+    if state.has_flag("cutii_12_deschise"):
+        return "Seifurile sunt deja deschise."
+    if not state.has_flag("seifuri_deschis") or state.reindeer_lineup_changed():
+        return None
+    if not state.has_flag("notita_10_citita"):
+        return "Usa cea grea e deja deschisa. Mai intai sa vad ce e in camera cu seifuri."
+    return "Unul dintre reni e prea obosit, dar care? Poate scrie in calendarul Mosului. Il aleg din inventar si il citesc cu I."
 
 
 def interact(obj: Interactable, state, ui, on_end: Callable[[], None] | None = None) -> None:
@@ -51,6 +62,12 @@ def interact(obj: Interactable, state, ui, on_end: Callable[[], None] | None = N
     if necesita and not state.check(necesita):
         ui.show_dialog(obj.data.get("text_blocat") or TEXT_BLOCAT.get(obj.tip, "Nu se întâmplă nimic."))
         return
+
+    if obj.id == "panou_reni":
+        mesaj = _mesaj_reni(state)
+        if mesaj:
+            ui.show_dialog(mesaj)
+            return
 
     if obj.id in PUZZLE_IDS:
         ui.open_puzzle(obj.id, on_solved=lambda rez=None: _puzzle_solved(obj, state, ui, rez))
