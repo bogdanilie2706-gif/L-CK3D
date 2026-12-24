@@ -9,6 +9,7 @@ from world.mechanics import HiddenZone, draw_sparkle
 BELOW_LAYERS = ("Podea", "Pereti", "Decor", "Urme")
 OPTIONAL_LAYERS = ("Urme",) # nu scriem nimic in consola daca lipsesc
 SORTED_LAYER = "Obiecte" # se deseneaza impreuna cu playerul, sortat pe y
+SHELF_PREFIX = "Raft" # tot sortate, dar pe layere separate ca sa se poata suprapune, ex Raft1
 ABOVE_LAYERS = ("Deasupra",)
 COVER_PREFIX = "Acoperis" # ce se vede peste camerele ascunse pana se deschid, ex zapada
 STATE_PREFIX = "Stare_" # layere care apar sau dispar dupa vizibil_daca, ex Stare_biblioteca
@@ -149,7 +150,12 @@ class Level:
             baze = self._add_sorted_tiles(layer, None, {})
 
         for layer in self.tmx.layers:
-            if not isinstance(layer, pytmx.TiledTileLayer) or not layer.name.startswith(STATE_PREFIX):
+            if not isinstance(layer, pytmx.TiledTileLayer):
+                continue
+            if layer.name.startswith(SHELF_PREFIX):
+                self._add_sorted_tiles(layer, None, {})
+                continue
+            if not layer.name.startswith(STATE_PREFIX):
                 continue
             where = f"{self.name}: layerul '{layer.name}'"
             cond = layer.properties.get("vizibil_daca")

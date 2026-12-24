@@ -77,7 +77,7 @@ class Game:
         if self.play_ui:
             self.play_ui.resize(size)
         if self.level:
-            self.camera.snap(self.player.rect.center, self.level.rect, size)
+            self.camera.snap(self._camera_target(), self.level.rect, size)
 
     # schimbam modul doar din functiile astea
 
@@ -101,7 +101,11 @@ class Game:
         if self.player is None:
             self.player = Player()
         self.player.place(self.level.spawn(spawn_name))
-        self.camera.snap(self.player.rect.center, self.level.rect, self.screen.get_size())
+        self.camera.snap(self._camera_target(), self.level.rect, self.screen.get_size())
+
+    def _camera_target(self):
+        # mijlocul playerului luat din hitbox, rect ul e deja rotunjit
+        return self.player.hitbox.centerx, self.player.hitbox.bottom - self.player.rect.height / 2
 
     def _stop_radio(self):
         if self.play_ui:
@@ -201,7 +205,7 @@ class Game:
             if not self.play_ui.is_blocking():
                 self.player.update(dt, self.level.active_colliders(self.state))
             self.level.update(dt, self.state)
-            self.camera.update(dt, self.player.rect.center, self.level.rect, self.screen.get_size())
+            self.camera.update(dt, self._camera_target(), self.level.rect, self.screen.get_size())
 
     def draw(self):
         if self.mode == Mode.MENU:
