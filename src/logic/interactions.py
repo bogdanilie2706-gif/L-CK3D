@@ -15,7 +15,14 @@ TITLURI = {
     "cadou_carbuni": "Cadoul desfăcut",
     "semineu": "Semineul",
     "notita": "Notiță",
+    "masa_mos": "Masa Mosului",
+    "masa_craciunita": "Masa Craciunitei",
+    "rafturi": "Rafturi cu jucarii",
+    "sac_cadouri": "Sac cu cadouri",
 }
+
+# decor fara poza, textul apare in dialog, nu in fereastra de inspectare
+DECOR = ("masa_mos", "masa_craciunita", "rafturi", "sac_cadouri")
 
 # flaguri puse la inspectarea unor obiecte, folosite la notite
 EXTRA_FLAGS = {"semineu": "hint_carti_gasit", "cadou_carbuni": "cadou_carbuni_vazut"}
@@ -47,6 +54,10 @@ def interact(obj: Interactable, state, ui, on_end: Callable[[], None] | None = N
 
     if obj.id in PUZZLE_IDS:
         ui.open_puzzle(obj.id, on_solved=lambda rez=None: _puzzle_solved(obj, state, ui, rez))
+        return
+
+    if obj.id in DECOR:
+        ui.dialog.open([obj.interact(state)], title=_titlu(obj))
         return
 
     if obj.tip == "inspect":
